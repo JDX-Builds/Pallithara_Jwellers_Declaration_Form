@@ -1,33 +1,42 @@
-# app/models/orm_models.py
-
-from sqlalchemy import Column, Integer, String, Float, DateTime, JSON
+from sqlalchemy import Column, Integer, String, DateTime, JSON
 from sqlalchemy.sql import func
 
 from app.models.db import Base
 
 
-class ExtractedDocument(Base):
-    __tablename__ = "extracted_documents"
+class DeclarationRecord(Base):
+    __tablename__ = "declaration_records"
 
     id = Column(Integer, primary_key=True, index=True)
 
-    name = Column(String, nullable=True)
-    dob = Column(String, nullable=True)          
-    gender = Column(String, nullable=True)
-    aadhaar_number = Column(String, nullable=True)
-    address = Column(String, nullable=True)
+    # --- Manually entered by staff, per transaction ---
+    transaction_no = Column(String, nullable=True)
+    mobile = Column(String, nullable=True)
+    article_description = Column(String, nullable=True)
+    gross_weight = Column(String, nullable=True)
+    purity = Column(String, nullable=True)
+    final_purchase_value = Column(String, nullable=True)
+    staff_name_id = Column(String, nullable=True)
 
-    raw_ocr_name = Column(String, nullable=True)
-    raw_ocr_dob = Column(String, nullable=True)
-    raw_ocr_gender = Column(String, nullable=True)
+    # --- OCR-extracted, final/confirmed values (after employee review) ---
+    customer_name = Column(String, nullable=True)
+    pan_number = Column(String, nullable=True)         # optional — may be blank if only Aadhaar scanned
+    aadhaar_number = Column(String, nullable=True)      # optional — may be blank if only PAN scanned, full number stored
+
+    # --- Raw OCR output, before human correction (audit trail) ---
+    raw_ocr_customer_name = Column(String, nullable=True)
+    raw_ocr_pan_number = Column(String, nullable=True)
     raw_ocr_aadhaar_number = Column(String, nullable=True)
-    raw_ocr_address = Column(String, nullable=True)
 
+    # --- OCR confidence scores, e.g. {"customer_name": 0.92, "aadhaar_number": 0.99} ---
     confidence_scores = Column(JSON, nullable=True)
 
+    # --- Auto-filled metadata ---
     outlet_id = Column(Integer, nullable=False)
-    outlet_name = Column(String, nullable=False)
-    was_corrected = Column(Integer, default=0)  
+    outlet_name = Column(String, nullable=False)        # doubles as "Branch" on the form
+    transaction_date = Column(DateTime(timezone=True), server_default=func.now())
+
+    was_corrected = Column(Integer, default=0)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
