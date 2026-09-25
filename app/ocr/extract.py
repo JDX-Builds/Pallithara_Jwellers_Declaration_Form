@@ -49,12 +49,33 @@ def extract_pan_number(ocr_lines: list[dict]) -> tuple[str | None, float]:
 
 def extract_name(ocr_lines: list[dict], document_type: str) -> tuple[str | None, float]:
     """
-    Heuristic name extraction — Aadhaar typically shows name near the top,
-    as one of the first clean text lines that isn't a label like 'Government of India'.
-    This is intentionally simple to start; we'll refine against real samples.
+    Anchored extraction: Aadhaar layout reliably places the customer's name
+    directly above the DOB line. We locate DOB first (easy to detect via
+    date pattern or label), then take the line immediately preceding it.
+    Falls back to the old skip-word heuristic only if no DOB line is found.
     """
-    skip_words = ["government", "india", "income tax", "unique identification", "authority"]
+    dob_pattern = re.compile(r"\d{2}[/-]\d{2}[/-]\d{4}")
+    dob_label_words = ["dob", "year of birth", "date of birth"]
 
+    dob_index = None
+    for i, line in enumerate(ocr_lines):
+        text = line["text"].strip().lower()
+        if dob_pattern.search(text) or any(word in text for word in dob_label_words):
+            dob_index = i
+            break
+
+    if dob_index is not None and dob_index > 0:
+        # Walk backwards from DOB to find the nearest valid-looking name line
+        for i in range(dob_index - 1, -1, -1):
+            text = ocr_lines[i]["text"].strip()
+            if len(text) < 3:
+                continue
+            if any(char.isdigit() for char in text):
+                continue
+            return text, ocr_lines[i]["confidence"]
+
+    # Fallback: old heuristic, only used if DOB wasn't found at all
+    skip_words = ["government", "india", "income tax", "unique identification", "authority", "male", "female"]
     for line in ocr_lines:
         text = line["text"].strip()
         lowered = text.lower()
