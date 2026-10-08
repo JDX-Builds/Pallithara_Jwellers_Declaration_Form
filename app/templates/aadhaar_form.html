@@ -1,48 +1,29 @@
+<!-- app/templates/aadhaar_form.html -->
 <!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
 <style>
-    body {
-        font-family: "Times New Roman", serif;
-        font-size: 12pt;
-        margin: 40px;
-        color: #000;
-    }
-    h1 {
-        text-align: center;
-        font-size: 14pt;
-        margin-bottom: 0;
-    }
-    h2 {
-        text-align: center;
-        font-size: 13pt;
-        margin-top: 4px;
-        margin-bottom: 24px;
-    }
-    .field-row {
-        margin-bottom: 10px;
-    }
-    .field-row span.label {
-        font-weight: bold;
-    }
-    .field-row span.value {
-        border-bottom: 1px solid #000;
-        display: inline-block;
-        min-width: 200px;
-        padding-bottom: 2px;
-    }
-    .declaration {
-        margin-top: 30px;
-        text-align: justify;
-        line-height: 1.6;
-    }
-    .signature-block {
-        margin-top: 60px;
-    }
-    .signature-block .field-row {
-        margin-bottom: 30px;
-    }
+    @font-face { font-family: "DejaVuSerif"; src: url("{{ font_regular }}"); }
+    @font-face { font-family: "DejaVuSerif"; src: url("{{ font_bold }}"); font-weight: bold; }
+
+    @page { size: A4; margin: 1.5cm; }
+
+    body { font-family: "DejaVuSerif"; font-size: 9.5pt; color: #000; }
+    h1 { text-align: center; font-size: 13pt; margin: 0; }
+    h2 { text-align: center; font-size: 11pt; margin: 2px 0 12px 0; }
+
+    table.form { width: 100%; border-collapse: collapse; }
+    table.form td { padding: 5px 0 2px 0; vertical-align: bottom; }
+    td.label { font-weight: bold; padding-right: 6px; }
+    td.value { border-bottom: 1px solid #000; }
+
+    .declaration { margin-top: 12px; text-align: justify; line-height: 1.35; }
+    .declaration p { margin: 0 0 5px 0; }
+
+    table.signature { width: 100%; border-collapse: collapse; margin-top: 18px; }
+    table.signature td { padding: 8px 0 2px 0; vertical-align: bottom; }
+    td.sign-line { border-bottom: 1px solid #000; height: 34px; }
 </style>
 </head>
 <body>
@@ -50,56 +31,48 @@
     <h1>PALLITHARA GOLD PAY LLP</h1>
     <h2>CUSTOMER OWNERSHIP &amp; SALE DECLARATION</h2>
 
-    <div class="field-row">
-        <span class="label">Transaction No.:</span>
-        <span class="value">{{ transaction_no }}</span>
-        &nbsp;&nbsp;&nbsp;
-        <span class="label">Date:</span>
-        <span class="value">{{ transaction_date }}</span>
-    </div>
-
-    <div class="field-row">
-        <span class="label">Branch:</span>
-        <span class="value">{{ outlet_name }}</span>
-    </div>
-
-    <div class="field-row">
-        <span class="label">Customer Name:</span>
-        <span class="value">{{ customer_name }}</span>
-    </div>
-
-    <div class="field-row">
-        <span class="label">Mobile:</span>
-        <span class="value">{{ mobile }}</span>
-    </div>
-
-    <div class="field-row">
-        <span class="label">PAN:</span>
-        <span class="value">{{ pan_number }}</span>
-    </div>
-
-    <div class="field-row">
-        <span class="label">Aadhaar / ID (Last 4 digits):</span>
-        <span class="value">{{ aadhaar_last4 }}</span>
-    </div>
-
-    <div class="field-row">
-        <span class="label">Article Description:</span>
-        <span class="value">{{ article_description }}</span>
-    </div>
-
-    <div class="field-row">
-        <span class="label">Gross Weight:</span>
-        <span class="value">{{ gross_weight }} g</span>
-        &nbsp;&nbsp;&nbsp;
-        <span class="label">Purity:</span>
-        <span class="value">{{ purity }}</span>
-    </div>
-
-    <div class="field-row">
-        <span class="label">Final Purchase Value:</span>
-        <span class="value">₹{{ final_purchase_value }}</span>
-    </div>
+    <table class="form">
+        <tr>
+            <td class="label" width="30%">Transaction No.:</td>
+            <td class="value" width="30%">{{ transaction_no }}</td>
+            <td class="label" width="12%" align="right">Date:</td>
+            <td class="value" width="28%">{{ transaction_date }}</td>
+        </tr>
+        <tr>
+            <td class="label">Branch:</td>
+            <td class="value" colspan="3">{{ outlet_name }}</td>
+        </tr>
+        <tr>
+            <td class="label">Customer Name:</td>
+            <td class="value" colspan="3">{{ customer_name }}</td>
+        </tr>
+        <tr>
+            <td class="label">Mobile:</td>
+            <td class="value" colspan="3">{{ mobile }}</td>
+        </tr>
+        <tr>
+            <td class="label">PAN:</td>
+            <td class="value" colspan="3">{{ pan_number }}</td>
+        </tr>
+        <tr>
+            <td class="label">Aadhaar / ID (Last 4 digits):</td>
+            <td class="value" colspan="3">{{ aadhaar_last4 }}</td>
+        </tr>
+        <tr>
+            <td class="label">Article Description:</td>
+            <td class="value" colspan="3">{{ article_description }}</td>
+        </tr>
+        <tr>
+            <td class="label">Gross Weight:</td>
+            <td class="value">{{ gross_weight }} g</td>
+            <td class="label" align="right">Purity:</td>
+            <td class="value">{{ purity }}</td>
+        </tr>
+        <tr>
+            <td class="label">Final Purchase Value:</td>
+            <td class="value" colspan="3">₹{{ final_purchase_value }}</td>
+        </tr>
+    </table>
 
     <div class="declaration">
         <p><strong>Declaration</strong></p>
@@ -111,24 +84,24 @@
         <p>I confirm that I have read/understood the above declaration and voluntarily agree to it.</p>
     </div>
 
-    <div class="signature-block">
-        <div class="field-row">
-            <span class="label">Customer Signature:</span>
-            <span class="value">&nbsp;</span>
-        </div>
-        <div class="field-row">
-            <span class="label">Customer Name:</span>
-            <span class="value">{{ customer_name }}</span>
-        </div>
-        <div class="field-row">
-            <span class="label">Staff Name/ID:</span>
-            <span class="value">{{ staff_name_id }}</span>
-        </div>
-        <div class="field-row">
-            <span class="label">Transaction/Invoice No.:</span>
-            <span class="value">{{ transaction_no }}</span>
-        </div>
-    </div>
+    <table class="signature">
+        <tr>
+            <td class="label" width="30%">Customer Signature:</td>
+            <td class="sign-line" width="70%">&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="label">Customer Name:</td>
+            <td class="value">{{ customer_name }}</td>
+        </tr>
+        <tr>
+            <td class="label">Staff Name/ID:</td>
+            <td class="value">{{ staff_name_id }}</td>
+        </tr>
+        <tr>
+            <td class="label">Transaction/Invoice No.:</td>
+            <td class="value">{{ transaction_no }}</td>
+        </tr>
+    </table>
 
 </body>
 </html>

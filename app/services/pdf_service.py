@@ -1,13 +1,24 @@
 import os
-from jinja2 import Environment, FileSystemLoader
+from datetime import timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 from xhtml2pdf import pisa
 
 from app.models.orm_models import DeclarationRecord
 
-TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), "..", "templates")
-GENERATED_FORMS_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "data", "generated_forms")
+BASE_DIR = Path(__file__).resolve().parent.parent          # points to app/
+TEMPLATES_DIR = BASE_DIR / "templates"
+FONTS_DIR = BASE_DIR / "static" / "fonts"
+GENERATED_FORMS_DIR = BASE_DIR.parent / "data" / "generated_forms"
 
-_env = Environment(loader=FileSystemLoader(TEMPLATES_DIR))
+IST = ZoneInfo("Asia/Kolkata")
+
+_env = Environment(
+    loader=FileSystemLoader(str(TEMPLATES_DIR)),
+    autoescape=select_autoescape(["html"]),
+)
 
 
 def mask_aadhaar(aadhaar_number: str | None) -> str:
@@ -17,16 +28,23 @@ def mask_aadhaar(aadhaar_number: str | None) -> str:
     return f"XXXX XXXX {aadhaar_number[-4:]}"
 
 
+def format_ist_date(dt) -> str:
+    """Database timestamps are UTC; convert to IST before printing the date."""
+    if not dt:
+        return ""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(IST).strftime("%d/%m/%Y")
+
+
 def _get_pdf_path(record_id: int) -> str:
-    """Every record's PDF has a fixed, predictable path based on its ID."""
-    return os.path.join(GENERATED_FORMS_DIR, f"declaration_{record_id}.pdf")
+    return str(GENERATED_FORMS_DIR / f"declaration_{record_id}.pdf")
 
 
 def generate_declaration_pdf(record: DeclarationRecord, force_regenerate: bool = False) -> str:
     """
     Renders and saves the declaration form PDF for a record.
-    If the PDF already exists on disk and force_regenerate is False,
-    returns the existing file instead of regenerating it (reprint case).
+    If the PDF already exists and force_regenerate is False, returns the existing file.
     """
     os.makedirs(GENERATED_FORMS_DIR, exist_ok=True)
     output_path = _get_pdf_path(record.id)
@@ -37,8 +55,10 @@ def generate_declaration_pdf(record: DeclarationRecord, force_regenerate: bool =
     template = _env.get_template("aadhaar_form.html")
 
     html_content = template.render(
+        font_regular=(FONTS_DIR / "DejaVuSerif.ttf").as_posix(),
+        font_bold=(FONTS_DIR / "DejaVuSerif-Bold.ttf").as_posix(),
         transaction_no=record.transaction_no or "",
-        transaction_date=record.transaction_date.strftime("%d/%m/%Y") if record.transaction_date else "",
+        transaction_date=format_ist_date(record.transaction_date),
         outlet_name=record.outlet_name or "",
         customer_name=record.customer_name or "",
         mobile=record.mobile or "",
