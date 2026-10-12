@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basic Declaration - Document Scan</title>
+    <link rel="stylesheet" href="../static/css/layout.css">
+    <link rel="stylesheet" href="../static/css/style.css">
+    <link rel="stylesheet" href="../static/css/forms.css">
+</head>
+<body>
+
+<div id="sidebar-container"></div>
+
+<div class="main-wrapper">
+    <div id="header-container"></div>
+
+    <main class="page-content">
+
+        <div class="page-title">
+            <h1>Basic Declaration</h1>
+            <p>Scan the customer's Aadhaar or PAN and verify the extracted information before preparing the declaration.</p>
+        </div>
+
+        <div class="form-progress">
+            <div class="progress-step active"><span>1</span>Scan</div>
+            <div class="progress-line"></div>
+            <div class="progress-step"><span>2</span>Verify</div>
+            <div class="progress-line"></div>
+            <div class="progress-step"><span>3</span>Jewellery</div>
+            <div class="progress-line"></div>
+            <div class="progress-step"><span>4</span>Review</div>
+            <div class="progress-line"></div>
+            <div class="progress-step"><span>5</span>Declaration</div>
+        </div>
+
+        <form id="scanForm">
+
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Identity Document</h2>
+                        <p>Choose one document and upload it. The backend OCR service will extract the customer details.</p>
+                    </div>
+                    <span id="scanStatus" class="verified-badge" style="display:none;"></span>
+                </div>
+
+                <div class="document-options">
+                    <label class="document-option">
+                        <input type="radio" name="documentType" value="aadhaar" checked>
+                        <div>
+                            <strong>Aadhaar</strong>
+                            <small>Upload the customer's Aadhaar document.</small>
+                        </div>
+                    </label>
+
+                    <label class="document-option">
+                        <input type="radio" name="documentType" value="pan">
+                        <div>
+                            <strong>PAN</strong>
+                            <small>Upload the customer's PAN document.</small>
+                        </div>
+                    </label>
+                </div>
+
+                <div class="upload-box">
+                    <div class="upload-icon">↑</div>
+                    <h3>Upload Identity Document</h3>
+                    <p>PNG, JPG, JPEG or PDF</p>
+                    <input id="documentFile" type="file" accept=".png,.jpg,.jpeg,.pdf" required>
+                </div>
+
+                <div id="scanError" class="scan-error" hidden></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Additional Transaction Details</h2>
+                        <p>These details are not read from the identity document and can be entered here.</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="customerName">Customer Name</label>
+                        <input id="customerName" type="text" placeholder="Optional - OCR will fill this">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phone">Mobile Number</label>
+                        <input id="phone" name="mobile" type="tel" placeholder="Enter mobile number">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="dashboard.html" class="secondary-btn">Cancel</a>
+                <button id="scanButton" type="submit" class="primary-btn">Scan &amp; Continue →</button>
+            </div>
+
+        </form>
+
+    </main>
+</div>
+
+<script src="../static/js/layout.js"></script>
+<script src="../static/js/api.js"></script>
+<script src="../static/js/transaction-state.js"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const form = document.getElementById("scanForm");
+        const fileInput = document.getElementById("documentFile");
+        const scanButton = document.getElementById("scanButton");
+        const scanError = document.getElementById("scanError");
+        const scanStatus = document.getElementById("scanStatus");
+        const customerNameInput = document.getElementById("customerName");
+        const mobileInput = document.getElementById("phone");
+
+        function showError(message) {
+            scanError.textContent = message;
+            scanError.hidden = false;
+        }
+
+        function clearError() {
+            scanError.textContent = "";
+            scanError.hidden = true;
+        }
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            clearError();
+
+            const file = fileInput.files[0];
+            const documentType = form.querySelector(
+                'input[name="documentType"]:checked'
+            )?.value;
+
+            if (!file || !documentType) {
+                showError("Select a document type and upload the identity document.");
+                return;
+            }
+
+            scanButton.disabled = true;
+            scanButton.textContent = "Scanning…";
+
+            try {
+                const result = await PallitharaAPI.scanDocument(
+                    file,
+                    documentType
+                );
+
+                const customerName = result.customer_name || customerNameInput.value.trim();
+                const panNumber = result.pan_number || "";
+                const aadhaarNumber = result.aadhaar_number || "";
+
+                setTransactionData({
+                    customerName,
+                    mobile: mobileInput.value.trim(),
+                    documentType,
+                    documentNumber:
+                        documentType === "pan"
+                            ? panNumber
+                            : aadhaarNumber,
+                    panNumber,
+                    aadhaarNumber,
+                    aadhaarLast4: aadhaarNumber.slice(-4),
+                    rawOcrCustomerName: result.customer_name || "",
+                    rawOcrPanNumber: panNumber,
+                    rawOcrAadhaarNumber: aadhaarNumber,
+                    confidenceScores: result.confidence_scores || {},
+                    ocrResult: result,
+                    ocrDocumentType: result.document_type || documentType,
+                    declarationType: "basic",
+                    scanCompleted: true
+                });
+
+                scanStatus.textContent = "✓ Document Processed";
+                scanStatus.style.display = "inline-flex";
+
+                window.location.href = "customer-details.html";
+            } catch (error) {
+                console.error("Document scan failed:", error);
+                showError(error.message || "Unable to connect to the document scanning service.");
+                scanButton.disabled = false;
+                scanButton.textContent = "Scan & Continue →";
+            }
+        });
+
+        const existing = getTransactionData();
+        if (existing.customerName) {
+            customerNameInput.value = existing.customerName;
+        }
+        if (existing.mobile) {
+            mobileInput.value = existing.mobile;
+        }
+    });
+</script>
+
+</body>
+</html>

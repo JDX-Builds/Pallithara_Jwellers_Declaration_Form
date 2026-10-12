@@ -1,0 +1,361 @@
+@page {
+    size: A4;
+    margin: 0;
+}
+
+:root {
+    --pallithara-navy: #2b4674;
+    --pallithara-navy-dark: #21385d;
+    --pallithara-gold: #f4c542;
+    --pallithara-gold-dark: #bd8b3c;
+    --white: #ffffff;
+    --text: #20252b;
+    --border: #d6d9df;
+    --light-gold: #fff8df;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #eef1f5;
+    color: var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12px;
+}
+
+.declaration-page,
+.agreement-page {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 20px auto;
+    background: var(--white);
+    box-shadow: 0 4px 20px rgba(0,0,0,.12);
+}
+
+.document-header {
+    background: var(--pallithara-navy);
+    color: white;
+    min-height: 105px;
+    padding: 18px 25px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 5px solid var(--pallithara-gold);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.brand img {
+    width: 62px;
+    height: 62px;
+    object-fit: contain;
+}
+
+.brand-text h1 {
+    margin: 0;
+    font-family: Georgia, serif;
+    font-size: 23px;
+    letter-spacing: 1px;
+}
+
+.brand-text h2 {
+    margin: 2px 0 0;
+    color: var(--pallithara-gold);
+    font-family: Georgia, serif;
+    font-size: 20px;
+    letter-spacing: 1px;
+}
+
+.document-title {
+    text-align: center;
+}
+
+.document-title h3 {
+    margin: 0;
+    color: var(--pallithara-gold);
+    font-size: 14px;
+    letter-spacing: .5px;
+}
+
+.document-title p {
+    margin: 5px 0 0;
+    color: white;
+    font-size: 10px;
+}
+
+.section {
+    margin: 12px 22px;
+}
+
+.section-title {
+    background: var(--pallithara-navy);
+    color: var(--white);
+    padding: 7px 10px;
+    border-left: 5px solid var(--pallithara-gold);
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: .5px;
+    margin-bottom: 8px;
+}
+
+.grid {
+    display: grid;
+    gap: 8px;
+}
+
+.grid-3 {
+    grid-template-columns: 1.4fr 1fr 1fr;
+}
+
+.field-wide {
+    grid-column: span 2;
+}
+
+.field label {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 9px;
+    font-weight: bold;
+    color: #555;
+}
+
+.field input {
+    width: 100%;
+    height: 27px;
+    padding: 5px 7px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-size: 11px;
+    outline: none;
+    background: white;
+}
+
+.field input:focus {
+    border-color: var(--pallithara-gold-dark);
+    box-shadow: 0 0 0 2px rgba(244,197,66,.18);
+}
+
+.declaration-section {
+    margin-top: 13px;
+}
+
+.declaration-text {
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--pallithara-gold);
+    padding: 9px 12px;
+    background: #fffefa;
+    line-height: 1.35;
+    text-align: justify;
+}
+
+.declaration-text p {
+    margin: 0 0 6px;
+}
+
+.declaration-text p:last-child {
+    margin-bottom: 0;
+}
+
+.signature-section,
+.agreement-signatures {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 35px;
+    margin: 25px 22px 15px;
+}
+
+.signature-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.signature-line {
+    height: 35px;
+    border-bottom: 1px solid #333;
+}
+
+.signature-box strong {
+    font-size: 10px;
+    color: var(--pallithara-navy);
+}
+
+.signature-box span {
+    font-size: 9px;
+}
+
+.document-footer {
+    margin-top: 15px;
+    padding: 9px 22px;
+    background: var(--pallithara-navy);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    border-top: 3px solid var(--pallithara-gold);
+}
+
+.agreement-body {
+    padding: 22px 28px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.agreement-body p {
+    margin: 0 0 13px;
+}
+
+.center-heading {
+    text-align: center;
+    font-weight: bold;
+    color: var(--pallithara-navy);
+    letter-spacing: .5px;
+}
+
+.clause {
+    margin-bottom: 10px;
+}
+
+.numbered-clause {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    gap: 5px;
+    margin-bottom: 12px;
+}
+
+.numbered-clause > strong {
+    color: var(--pallithara-gold-dark);
+}
+
+.inline-input {
+    border: none;
+    border-bottom: 1px solid #555;
+    background: transparent;
+    width: 100px;
+    height: 22px;
+    padding: 0 3px;
+    font-family: inherit;
+    font-size: inherit;
+    outline: none;
+}
+
+.inline-input:focus {
+    border-bottom: 2px solid var(--pallithara-gold-dark);
+}
+
+.long-input {
+    width: 190px;
+}
+
+.small-input {
+    width: 70px;
+}
+
+.execution-line {
+    margin-top: 25px !important;
+}
+
+.print-controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px;
+}
+
+.print-controls button {
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    background: var(--pallithara-navy);
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.print-controls button:hover {
+    background: var(--pallithara-navy-dark);
+}
+
+.print-controls .secondary-btn {
+    background: white;
+    color: var(--pallithara-navy-dark);
+    border: 1px solid #cfd6e0;
+}
+
+@media print {
+    body {
+        background: white;
+    }
+
+    .declaration-page,
+    .agreement-page {
+        width: 210mm;
+        min-height: 297mm;
+        margin: 0;
+        box-shadow: none;
+    }
+
+    .print-controls,
+    .no-print {
+        display: none !important;
+    }
+
+    input {
+        color: #000;
+    }
+
+    .document-header,
+    .section-title,
+    .document-footer {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+@media screen and (max-width: 800px) {
+    .declaration-page,
+    .agreement-page {
+        width: 100%;
+        min-height: auto;
+        margin: 0;
+    }
+
+    .document-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .document-title {
+        text-align: center;
+    }
+
+    .grid-3 {
+        grid-template-columns: 1fr;
+    }
+
+    .field-wide {
+        grid-column: auto;
+    }
+
+    .signature-section,
+    .agreement-signatures {
+        grid-template-columns: 1fr;
+    }
+}
+
+.declaration-form-card { max-width: 1100px; margin: 0 auto; }
+.declaration-form-card .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.declaration-form-card label { display: flex; flex-direction: column; gap: 7px; font-weight: 600; color: var(--pallithara-navy-dark, #21385d); }
+.declaration-form-card input { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #d7dce5; border-radius: 7px; background: #fff; font: inherit; }
+.declaration-form-card input:focus { outline: 2px solid rgba(244,197,66,.45); border-color: var(--pallithara-gold, #f4c542); }
+.declaration-text { margin-top: 28px; padding: 22px; border-left: 4px solid var(--pallithara-gold, #f4c542); background: #f8fafc; line-height: 1.65; }
+@media (max-width: 700px) { .declaration-form-card .form-grid { grid-template-columns: 1fr; } }

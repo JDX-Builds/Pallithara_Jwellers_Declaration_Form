@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Customers & Records</title>
+
+    <link rel="stylesheet" href="../static/css/layout.css">
+
+    <link rel="stylesheet" href="../static/css/style.css">
+
+</head>
+
+
+<body>
+
+    <div id="sidebar-container"></div>
+
+
+    <div class="main-wrapper">
+
+        <div id="header-container"></div>
+
+
+        <main class="page-content">
+
+            <div class="page-title">
+
+                <h1>Customers & Records</h1>
+
+                <p>
+                    View customer and transaction records.
+                </p>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <div>
+
+                        <h2>Customer Records</h2>
+
+                        <p>
+                            Search and manage registered customers.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="search-row">
+
+                    <input type="search" id="searchCustomer" placeholder="Search customer or transaction..."
+                        onkeyup="searchRecords()">
+
+                </div>
+
+
+                <div class="table-container">
+
+                    <table class="data-table" id="recordsTable">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Customer</th>
+
+                                <th>Transaction ID</th>
+
+                                <th>Document</th>
+
+                                <th>Jewellery</th>
+
+                                <th>Date</th>
+
+                                <th>Status</th>
+
+                                <th>Action</th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody>
+
+                            <tr>
+
+                                <td>
+                                    Rahul Kumar
+                                </td>
+
+                                <td>
+                                    TRX-1024
+                                </td>
+
+                                <td>
+                                    PAN
+                                </td>
+
+                                <td>
+                                    Gold Chain
+                                </td>
+
+                                <td>
+                                    17 Sep 2026
+                                </td>
+
+                                <td>
+                                    <span class="badge badge-low">
+                                        Completed
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <button class="secondary-btn view-transaction" data-transaction="TRX-1024">
+                                        View All
+                                    </button>
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <td>
+                                    Anjali Nair
+                                </td>
+
+                                <td>
+                                    TRX-1023
+                                </td>
+
+                                <td>
+                                    Aadhaar
+                                </td>
+
+                                <td>
+                                    Gold Ring
+                                </td>
+
+                                <td>
+                                    17 Sep 2026
+                                </td>
+
+                                <td>
+                                    <span class="badge badge-medium">
+                                        Pending
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <button class="secondary-btn view-transaction" data-transaction="TRX-1023">
+                                        View All
+                                    </button>
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <td>
+                                    Arun Joseph
+                                </td>
+
+                                <td>
+                                    TRX-1022
+                                </td>
+
+                                <td>
+                                    PAN
+                                </td>
+
+                                <td>
+                                    Gold Bracelet
+                                </td>
+
+                                <td>
+                                    16 Sep 2026
+                                </td>
+
+                                <td>
+                                    <span class="badge badge-low">
+                                        Completed
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <button class="secondary-btn view-transaction" data-transaction="TRX-1022">
+                                        View All
+                                    </button>
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="transaction-modal" id="transactionModal" aria-hidden="true">
+                <div class="transaction-modal-backdrop" data-close-modal></div>
+                <section class="transaction-modal-dialog" role="dialog" aria-modal="true"
+                    aria-labelledby="transactionModalTitle">
+                    <div class="transaction-modal-header">
+                        <div>
+                            <p class="modal-eyebrow">TRANSACTION DETAILS</p>
+                            <h2 id="transactionModalTitle">Transaction</h2>
+                            <p id="transactionModalSubtitle">Complete customer and transaction information</p>
+                        </div>
+                        <button type="button" class="modal-close" id="closeTransactionModal"
+                            aria-label="Close">&times;</button>
+                    </div>
+
+                    <div class="transaction-modal-body">
+                        <section class="detail-section">
+                            <h3>Customer Information</h3>
+                            <div class="detail-grid">
+                                <div><span>Customer Name</span><strong id="detailCustomerName">—</strong></div>
+                                <div><span>Mobile</span><strong id="detailMobile">—</strong></div>
+                                <div><span>Document</span><strong id="detailDocument">—</strong></div>
+                                <div><span>Document Number</span><strong id="detailDocumentNumber">—</strong></div>
+                            </div>
+                        </section>
+
+                        <section class="detail-section">
+                            <h3>Transaction Information</h3>
+                            <div class="detail-grid">
+                                <div><span>Transaction ID</span><strong id="detailTransactionId">—</strong></div>
+                                <div><span>Date</span><strong id="detailDate">—</strong></div>
+                                <div><span>Branch</span><strong id="detailBranch">—</strong></div>
+                                <div><span>Status</span><strong id="detailStatus">—</strong></div>
+                            </div>
+                        </section>
+
+                        <section class="detail-section">
+                            <h3>Jewellery Details</h3>
+                            <div class="detail-grid">
+                                <div><span>Jewellery / Article</span><strong id="detailJewellery">—</strong></div>
+                                <div><span>Gross Weight</span><strong id="detailGrossWeight">—</strong></div>
+                                <div><span>Net Weight</span><strong id="detailNetWeight">—</strong></div>
+                                <div><span>Purity</span><strong id="detailPurity">—</strong></div>
+                            </div>
+                        </section>
+
+                        <section class="detail-section">
+                            <h3>Value</h3>
+                            <div class="detail-grid">
+                                <div><span>Final Purchase Value</span><strong id="detailValue">—</strong></div>
+                                <div><span>Declaration Type</span><strong id="detailDeclarationType">—</strong></div>
+                            </div>
+                        </section>
+
+                        <section class="detail-section">
+                            <h3>Declaration & KYC</h3>
+                            <div class="detail-grid">
+                                <div><span>Customer Declaration</span><strong id="detailDeclaration">—</strong></div>
+                                <div><span>KYC / Agreement</span><strong id="detailKyc">—</strong></div>
+                                <div><span>Staff Name / ID</span><strong id="detailStaff">—</strong></div>
+                                <div><span>Invoice Number</span><strong id="detailInvoice">—</strong></div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="transaction-modal-footer">
+                        <button type="button" class="secondary-btn" id="closeTransactionModalFooter">Close</button>
+                    </div>
+                </section>
+            </div>
+
+        </main>
+
+    </div>
+
+
+    <script src="../static/js/layout.js"></script>
+
+
+    <script>
+
+        const modal = document.getElementById("transactionModal");
+
+        function setDetail(id, value) {
+            const element = document.getElementById(id);
+            if (element) element.textContent = value || "—";
+        }
+
+        function openTransactionModal(transactionId) {
+            const data = transactionRecords[transactionId];
+            if (!data) return;
+
+            setDetail("transactionModalTitle", data.transactionId);
+            setDetail("transactionModalSubtitle", data.customerName + " • " + data.jewellery);
+            setDetail("detailCustomerName", data.customerName);
+            setDetail("detailMobile", data.mobile);
+            setDetail("detailDocument", data.document);
+            setDetail("detailDocumentNumber", data.documentNumber);
+            setDetail("detailTransactionId", data.transactionId);
+            setDetail("detailDate", data.date);
+            setDetail("detailBranch", data.branch);
+            setDetail("detailStatus", data.status);
+            setDetail("detailJewellery", data.jewellery);
+            setDetail("detailGrossWeight", data.grossWeight);
+            setDetail("detailNetWeight", data.netWeight);
+            setDetail("detailPurity", data.purity);
+            setDetail("detailValue", data.value);
+            setDetail("detailDeclarationType", data.declarationType);
+            setDetail("detailDeclaration", data.declaration);
+            setDetail("detailKyc", data.kyc);
+            setDetail("detailStaff", data.staff);
+            setDetail("detailInvoice", data.invoice);
+
+            modal.classList.add("is-open");
+            modal.setAttribute("aria-hidden", "false");
+            document.body.classList.add("modal-open");
+        }
+
+        function closeTransactionModal() {
+            modal.classList.remove("is-open");
+            modal.setAttribute("aria-hidden", "true");
+            document.body.classList.remove("modal-open");
+        }
+
+        document.querySelectorAll(".view-transaction").forEach(button => {
+            button.addEventListener("click", () => openTransactionModal(button.dataset.transaction));
+        });
+
+        document.querySelectorAll("[data-close-modal]").forEach(element => {
+            element.addEventListener("click", closeTransactionModal);
+        });
+
+        document.getElementById("closeTransactionModal").addEventListener("click", closeTransactionModal);
+        document.getElementById("closeTransactionModalFooter").addEventListener("click", closeTransactionModal);
+
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && modal.classList.contains("is-open")) {
+                closeTransactionModal();
+            }
+        });
+
+        function searchRecords() {
+            const search = document.getElementById("searchCustomer").value.toLowerCase();
+            const rows = document.querySelectorAll("#recordsTable tbody tr");
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(search) ? "" : "none";
+            });
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+
+            const filter = sessionStorage.getItem("recordsFilter");
+
+            if (!filter) return;
+
+            // Remove the filter after reading it
+            sessionStorage.removeItem("recordsFilter");
+
+            switch (filter) {
+
+                case "total":
+                    filterRecords("all");
+                    break;
+
+                case "today":
+                    filterRecords("today");
+                    break;
+
+                case "declarations":
+                    filterRecords("declarations");
+                    break;
+
+                case "pending":
+                    filterRecords("pending");
+                    break;
+
+            }
+        });
+
+        function filterRecords(type) {
+
+            const rows = document.querySelectorAll(".record-row");
+
+            rows.forEach(row => {
+
+                if (type === "all") {
+                    row.style.display = "";
+                    return;
+                }
+
+                if (type === "today") {
+                    row.style.display =
+                        row.dataset.date === new Date().toISOString().split("T")[0]
+                            ? ""
+                            : "none";
+                    return;
+                }
+
+                if (type === "declarations") {
+                    row.style.display =
+                        row.dataset.declaration === "true"
+                            ? ""
+                            : "none";
+                    return;
+                }
+
+                if (type === "pending") {
+                    row.style.display =
+                        row.dataset.status === "pending"
+                            ? ""
+                            : "none";
+                }
+            });
+        }
+
+
+    </script>
+
+</body>
+
+</html>

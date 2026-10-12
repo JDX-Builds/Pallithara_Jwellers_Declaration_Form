@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Customer Details</title>
+
+    <link rel="stylesheet" href="../static/css/layout.css">
+
+    <link rel="stylesheet" href="../static/css/style.css">
+
+    <link rel="stylesheet" href="../static/css/forms.css">
+
+</head>
+
+
+<body>
+
+    <div id="sidebar-container"></div>
+
+
+    <div class="main-wrapper">
+
+        <div id="header-container"></div>
+
+
+        <main class="page-content">
+
+            <div class="page-title">
+
+                <h1>Verify Customer Details</h1>
+
+                <p>
+                    Review the information extracted from the identity document.
+                </p>
+
+            </div>
+
+
+            <div class="form-progress">
+
+                <div class="progress-step completed">
+                    <span>✓</span>
+                    Customer
+                </div>
+
+                <div class="progress-line active"></div>
+
+                <div class="progress-step active">
+                    <span>2</span>
+                    Verify
+                </div>
+
+                <div class="progress-line"></div>
+
+                <div class="progress-step">
+                    <span>3</span>
+                    Jewellery
+                </div>
+
+                <div class="progress-line"></div>
+
+                <div class="progress-step">
+                    <span>4</span>
+                    Review
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <div>
+
+                        <h2>Extracted Information</h2>
+
+                        <p>
+                            Please verify these details before continuing.
+                        </p>
+
+                    </div>
+
+                    <span class="verified-badge">
+                        ✓ Document Processed
+                    </span>
+
+                </div>
+
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+
+                        <label>Full Name</label>
+
+                        <input id="customerName" name="customerName" type="text">
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label>Date of Birth</label>
+
+                        <input id="dateOfBirth" name="dateOfBirth" type="date">
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label>Document Type</label>
+
+                        <input id="documentType" name="documentType" type="text" readonly>
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label>Document Number</label>
+
+                        <input id="documentNumber" name="documentNumber" type="text">
+
+                    </div>
+
+
+                    <div class="form-group full-width">
+
+                        <label>Address</label>
+
+                        <textarea id="address" name="address" rows="3"></textarea>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <div>
+
+                        <h2>Verification</h2>
+
+                        <p>
+                            Confirm that the extracted information is correct.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <label class="checkbox-row">
+
+                    <input type="checkbox" id="verifyDetails">
+
+                    <span>
+                        I have verified the customer's identity
+                        information and confirm that the details are correct.
+                    </span>
+
+                </label>
+
+            </div>
+
+
+            <div class="form-actions">
+
+                <a href="new-customer.html" class="secondary-btn">
+                    ← Back
+                </a>
+
+                <button class="primary-btn" onclick="continueToJewellery()">
+                    Continue →
+                </button>
+
+            </div>
+
+        </main>
+
+    </div>
+
+
+    <script src="../static/js/layout.js"></script>
+    <script src="../static/js/api.js"></script>
+    <script src="../static/js/transaction-state.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const data = getTransactionData();
+
+            const nameInput = document.getElementById("customerName");
+            const dobInput = document.getElementById("dateOfBirth");
+            const typeInput = document.getElementById("documentType");
+            const numberInput = document.getElementById("documentNumber");
+            const addressInput = document.getElementById("address");
+            const verifyInput = document.getElementById("verifyDetails");
+
+            nameInput.value = data.customerName || "";
+            dobInput.value = data.dateOfBirth || "";
+            typeInput.value = data.documentType === "pan"
+                ? "PAN Card"
+                : data.documentType === "aadhaar"
+                    ? "Aadhaar Card"
+                    : data.documentType || "";
+            numberInput.value = data.documentNumber ||
+                data.panNumber ||
+                data.aadhaarNumber || "";
+            addressInput.value = data.address || "";
+
+            function saveCustomerDetails() {
+                const current = getTransactionData();
+                const documentType = current.documentType ||
+                    (typeInput.value.toLowerCase().includes("pan") ? "pan" : "aadhaar");
+                const documentNumber = numberInput.value.trim();
+
+                setTransactionData({
+                    customerName: nameInput.value.trim(),
+                    dateOfBirth: dobInput.value,
+                    documentType,
+                    documentNumber,
+                    address: addressInput.value.trim(),
+                    panNumber: documentType === "pan"
+                        ? documentNumber
+                        : (current.panNumber || ""),
+                    aadhaarNumber: documentType === "aadhaar"
+                        ? documentNumber
+                        : (current.aadhaarNumber || ""),
+                    aadhaarLast4: documentType === "aadhaar"
+                        ? documentNumber.slice(-4)
+                        : (current.aadhaarLast4 || "")
+                });
+            }
+
+            [nameInput, dobInput, numberInput, addressInput].forEach((field) => {
+                field.addEventListener("input", saveCustomerDetails);
+                field.addEventListener("change", saveCustomerDetails);
+            });
+
+            window.continueToJewellery = function () {
+                if (!verifyInput.checked) {
+                    alert("Please verify the customer details before continuing.");
+                    return;
+                }
+
+                saveCustomerDetails();
+                window.location.href = "jewellery-details.html";
+            };
+        });
+    </script>
+</body>
+
+</html>

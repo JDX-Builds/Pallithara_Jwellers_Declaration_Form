@@ -1,0 +1,66 @@
+@media print {
+
+    @page {
+        size: A4;
+        margin: 15mm;
+    }
+
+
+    body {
+        background: white;
+    }
+
+
+    .sidebar,
+    .top-header,
+    .declaration-toolbar,
+    .declaration-actions,
+    .no-print {
+        display: none !important;
+    }
+
+
+    .main-wrapper {
+        margin-left: 0;
+    }
+
+
+    .page-content {
+        padding: 0;
+    }
+
+
+    .declaration-paper {
+        width: 100%;
+        max-width: none;
+
+        border: none;
+
+        box-shadow: none;
+
+        padding: 0;
+
+        margin: 0;
+    }
+
+
+    .declaration-header {
+        border-bottom: 2px solid #000;
+    }
+
+
+    .declaration-section {
+        break-inside: avoid;
+    }
+
+
+    .signature-section {
+        break-inside: avoid;
+    }
+
+
+    .declaration-table {
+        break-inside: avoid;
+    }
+
+}

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="../static/css/layout.css">
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body>
+
+    <div id="sidebar-container"></div>
+
+    <div class="main-wrapper">
+        <div id="header-container"></div>
+
+        <main class="page-content">
+
+            <div class="page-title">
+                <h1>Dashboard</h1>
+                <p>Manage declarations and view transaction history.</p>
+            </div>
+
+            <!-- Main dashboard actions -->
+            <div class="card dashboard-action-card">
+                <div class="card-header">
+                    <div>
+                        <h2>Declarations</h2>
+                        <p>Select the declaration workflow you want to use.</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-declaration-options">
+
+                    <a href="new-customer.html" class="dashboard-declaration-option">
+                        <span class="dashboard-option-number">01</span>
+                        <div>
+                            <h3>Basic Declaration</h3>
+                            <p>
+                                Scan Aadhaar or PAN, verify the extracted customer details,
+                                enter jewellery details and prepare the Customer Ownership &amp;
+                                Sale Declaration.
+                            </p>
+                        </div>
+                        <span class="dashboard-option-arrow">→</span>
+                    </a>
+
+                    <div class="dashboard-declaration-option disabled">
+                        <span class="dashboard-option-number">02</span>
+                        <div>
+                            <h3>KYC / Gold Loan Agreement</h3>
+                            <p>
+                                The KYC / Gold Loan Agreement workflow will be added separately.
+                            </p>
+                        </div>
+                        <span class="dashboard-option-status">Coming later</span>
+                    </div>
+
+                    <a href="records.html" class="dashboard-declaration-option">
+                        <span class="dashboard-option-number">03</span>
+                        <div>
+                            <h3>History / Records</h3>
+                            <p>
+                                View previous transactions, declaration status, customer details
+                                and transaction records.
+                            </p>
+                        </div>
+                        <span class="dashboard-option-arrow">→</span>
+                    </a>
+
+                </div>
+            </div>
+
+            <!-- Recent records -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Recent Transactions</h2>
+                        <p>Latest transaction records.</p>
+                    </div>
+                    <a href="records.html" class="secondary-btn">View History</a>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Customer</th>
+                                <th>Transaction ID</th>
+                                <th>Jewellery</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Rahul Kumar</td>
+                                <td>TRX-1024</td>
+                                <td>Gold Chain</td>
+                                <td>17 Sep 2026</td>
+                                <td><span class="badge badge-low">Completed</span></td>
+                            </tr>
+                            <tr>
+                                <td>Anjali Nair</td>
+                                <td>TRX-1023</td>
+                                <td>Gold Ring</td>
+                                <td>17 Sep 2026</td>
+                                <td><span class="badge badge-medium">Pending</span></td>
+                            </tr>
+                            <tr>
+                                <td>Arun Joseph</td>
+                                <td>TRX-1022</td>
+                                <td>Gold Bracelet</td>
+                                <td>16 Sep 2026</td>
+                                <td><span class="badge badge-low">Completed</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="../static/js/layout.js"></script>
+
+    <script>
+        function openFilteredRecords(filter) {
+            sessionStorage.setItem("recordsFilter", filter);
+            window.location.href = "records.html";
+        }
+    </script>
+
+</body>
+</html>

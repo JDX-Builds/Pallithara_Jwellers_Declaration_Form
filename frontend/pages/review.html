@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review Transaction</title>
+    <link rel="stylesheet" href="../static/css/layout.css">
+    <link rel="stylesheet" href="../static/css/style.css">
+    <link rel="stylesheet" href="../static/css/forms.css">
+</head>
+<body>
+    <div id="sidebar-container"></div>
+
+    <div class="main-wrapper">
+        <div id="header-container"></div>
+
+        <main class="page-content">
+            <div class="page-title">
+                <h1>Review Transaction</h1>
+                <p>Verify the transaction information and choose the required document.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Customer Details</h2>
+                    </div>
+                    <a href="customer-details.html" class="secondary-btn">Edit</a>
+                </div>
+
+                <div class="review-grid">
+                    <div>
+                        <span>Full Name</span>
+                        <strong id="review-customer-name">—</strong>
+                    </div>
+                    <div>
+                        <span>Mobile</span>
+                        <strong id="review-mobile">—</strong>
+                    </div>
+                    <div>
+                        <span>Document</span>
+                        <strong id="review-document-type">—</strong>
+                    </div>
+                    <div>
+                        <span>Document Number</span>
+                        <strong id="review-document-number">—</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Jewellery Details</h2>
+                    </div>
+                    <a href="jewellery-details.html" class="secondary-btn">Edit</a>
+                </div>
+
+                <div class="review-grid">
+                    <div>
+                        <span>Type</span>
+                        <strong id="review-jewellery-type">—</strong>
+                    </div>
+                    <div>
+                        <span>Gross Weight</span>
+                        <strong id="review-gross-weight">—</strong>
+                    </div>
+                    <div>
+                        <span>Net Weight</span>
+                        <strong id="review-net-weight">—</strong>
+                    </div>
+                    <div>
+                        <span>Purity</span>
+                        <strong id="review-purity">—</strong>
+                    </div>
+                    <div>
+                        <span>Estimated Value</span>
+                        <strong id="review-estimated-value">—</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card document-selection">
+                <div class="card-header">
+                    <div>
+                        <h2>Select Document</h2>
+                        <p>Choose one of the two documents required for this transaction.</p>
+                    </div>
+                </div>
+
+                <div class="declaration-options">
+                    <div class="declaration-option">
+                        <div class="option-badge">01</div>
+                        <h3>Basic Declaration</h3>
+                        <p>
+                            Customer Ownership &amp; Sale Declaration for daily
+                            Gold Pay transactions.
+                        </p>
+                        <a href="basic-declaration.html" class="primary-btn">
+                            Open Basic Declaration →
+                        </a>
+                    </div>
+
+                    <div class="declaration-option disabled">
+                        <div class="option-badge">02</div>
+                        <h3>KYC / Gold Loan Agreement</h3>
+                        <p>
+                            This workflow will be managed separately and is not
+                            part of the current Basic Declaration flow.
+                        </p>
+                        <span class="secondary-btn" style="display:inline-block; width:max-content; cursor:not-allowed;">
+                            Coming later
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="jewellery-details.html" class="secondary-btn">← Back</a>
+            </div>
+        </main>
+    </div>
+
+    <script src="../static/js/layout.js"></script>
+
+
+<script src="../static/js/api.js"></script>
+<script src="../static/js/transaction-state.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const renderReview = (incomingData) => {
+        const data = incomingData || getTransactionData();
+
+        const setText = (id, value, suffix = "") => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value !== undefined && value !== null && String(value).trim() !== ""
+                ? `${value}${suffix}`
+                : "—";
+        };
+
+        setText("review-customer-name", data.customerName);
+        setText("review-mobile", data.mobile);
+        setText("review-document-type", data.documentType);
+        setText("review-document-number", data.documentNumber);
+        setText("review-jewellery-type", data.jewelleryType);
+        setText("review-gross-weight", data.grossWeight, " g");
+        setText("review-net-weight", data.netWeight, " g");
+        setText("review-purity", data.purity);
+        setText("review-estimated-value", data.finalPurchaseValue || data.estimatedValue, "");
+    };
+
+    // Initial render.
+    renderReview();
+
+    // Update immediately when another page in this tab changes the transaction.
+    window.addEventListener("pallitharaTransactionUpdated", (event) => {
+        renderReview(event.detail);
+    });
+
+    // Also handle changes made from another tab/window.
+    window.addEventListener("storage", (event) => {
+        if (event.key === TRANSACTION_KEY) {
+            renderReview(getTransactionData());
+        }
+    });
+
+    // Keep review synchronized if it is open while another page/tab updates
+    // sessionStorage without dispatching the custom event.
+    let lastSerialized = sessionStorage.getItem(TRANSACTION_KEY) || "{}";
+    window.setInterval(() => {
+        const currentSerialized = sessionStorage.getItem(TRANSACTION_KEY) || "{}";
+        if (currentSerialized !== lastSerialized) {
+            lastSerialized = currentSerialized;
+            renderReview(getTransactionData());
+        }
+    }, 250);
+
+    // If the declaration is opened from Review, preserve the selected type.
+    document.querySelectorAll(".declaration-option a").forEach((link) => {
+        link.addEventListener("click", () => {
+            setTransactionData({
+                declarationType: "basic"
+            });
+        });
+    });
+});
+</script>
+
+</body>
+</html>

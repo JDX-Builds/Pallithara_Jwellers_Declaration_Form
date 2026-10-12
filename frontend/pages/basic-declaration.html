@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basic Declaration | Pallithara Gold Pay LLP</title>
+
+
+    <style>
+        :root {
+            --navy: #2b4674;
+            --dark-navy: #21385d;
+            --gold: #f4c542;
+            --gold-dark: #bd8b3c;
+            --light-gold: #fff8e7;
+            --border: #d8dce3;
+            --text: #1f2937;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #eef1f5;
+            color: var(--text);
+        }
+
+        /* ---------------- SCREEN EDITOR ---------------- */
+
+        .page-header {
+            background: var(--dark-navy);
+            color: white;
+            padding: 18px 28px;
+        }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: 22px;
+        }
+
+        .page-header p {
+            margin: 5px 0 0;
+            color: #dfe6f2;
+            font-size: 13px;
+        }
+
+        .editor-layout {
+            max-width: 1400px;
+            margin: 25px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 380px minmax(0, 1fr);
+            gap: 25px;
+            align-items: start;
+        }
+
+        .editor-card {
+            background: white;
+            border: 1px solid #dfe3e8;
+            border-radius: 12px;
+            padding: 22px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .editor-card h2 {
+            color: var(--dark-navy);
+            margin: 0 0 18px;
+            font-size: 18px;
+        }
+
+        .field {
+            margin-bottom: 14px;
+        }
+
+        .field label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--dark-navy);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .field input,
+        .field textarea {
+            width: 100%;
+            border: 1px solid #c9ced6;
+            border-radius: 6px;
+            padding: 9px 10px;
+            font-size: 14px;
+            color: #172033;
+            background: white;
+            outline: none;
+        }
+
+        .field input {
+            height: 38px;
+        }
+
+        .field textarea {
+            min-height: 70px;
+            resize: vertical;
+        }
+
+        .field input:focus,
+        .field textarea:focus {
+            border-color: var(--gold-dark);
+            box-shadow: 0 0 0 2px rgba(244, 197, 66, 0.22);
+        }
+
+        .two-fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .button {
+            border: 0;
+            border-radius: 6px;
+            padding: 10px 16px;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .button-primary {
+            background: var(--gold);
+            color: var(--dark-navy);
+        }
+
+        .button-secondary {
+            background: var(--dark-navy);
+            color: white;
+        }
+
+        /* ---------------- DOCUMENT ---------------- */
+
+        .preview-area {
+            display: flex;
+            justify-content: center;
+        }
+
+        .document {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            padding: 13mm 14mm;
+            box-shadow: 0 3px 18px rgba(0, 0, 0, 0.15);
+        }
+
+        .document-header {
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 7px;
+        }
+
+        .company-name {
+            color: var(--navy);
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+        }
+
+        .document-subtitle {
+            margin-top: 2px;
+            font-size: 12px;
+            color: #263238;
+        }
+
+        .document-title {
+            margin: 10px 0 14px;
+            text-align: center;
+            color: var(--dark-navy);
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+        }
+
+        .document-fields {
+            font-size: 11px;
+        }
+
+        .document-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 8px;
+        }
+
+        .document-row.single {
+            grid-template-columns: 1fr;
+        }
+
+        .document-field {
+            display: grid;
+            grid-template-columns: max-content 1fr;
+            align-items: end;
+            gap: 7px;
+            min-width: 0;
+        }
+
+        .document-label {
+            font-weight: 700;
+            color: #111827;
+            white-space: nowrap;
+        }
+
+        .document-value {
+            min-width: 0;
+            min-height: 15px;
+            border-bottom: 1px solid #777;
+            color: #111827;
+            overflow: hidden;
+            white-space: nowrap;
+
+            /* Move entered text slightly down toward the underline */
+            position: relative;
+            top: 3px;
+        }
+
+        .declaration-box {
+            margin-top: 12px;
+            border-top: 1px solid #777;
+            padding-top: 9px;
+        }
+
+        .declaration-heading {
+            display: inline-block;
+            border-left: 4px solid var(--gold);
+            padding-left: 8px;
+            margin-bottom: 6px;
+            color: var(--dark-navy);
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .declaration-box p {
+            margin: 0 0 7px;
+            font-size: 10.2px;
+            line-height: 1.38;
+            text-align: justify;
+        }
+
+        .signature-area {
+            margin-top: 16px;
+            border-top: 1px solid #aaa;
+            padding-top: 13px;
+        }
+
+        .signature-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px 28px;
+        }
+
+        .signature-line {
+            height: 27px;
+            border-bottom: 1px solid #555;
+        }
+
+        .signature-label {
+            margin-top: 4px;
+            font-size: 9.5px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        .print-note {
+            margin-top: 15px;
+            color: #687385;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        /* ---------------- PRINT ---------------- */
+
+        @page {
+            size: A4;
+            margin: 0;
+        }
+
+        @media print {
+
+            html,
+            body {
+                width: 210mm;
+                height: 297mm;
+                margin: 0;
+                padding: 0;
+                background: white;
+            }
+
+            .page-header,
+            .editor-layout>.editor-card,
+            .print-note,
+            .no-print {
+                display: none !important;
+            }
+
+            .editor-layout {
+                display: block;
+                margin: 0;
+                padding: 0;
+            }
+
+            .preview-area {
+                display: block;
+            }
+
+            .document {
+                width: 210mm;
+                height: 297mm;
+                min-height: 297mm;
+                margin: 0;
+                padding: 13mm 14mm;
+                box-shadow: none;
+                page-break-after: avoid;
+                overflow: hidden;
+            }
+
+            .document-value {
+                border-bottom: 4px solid #555;
+            }
+
+            .signature-area {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+
+        @media (max-width: 1000px) {
+            .editor-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .preview-area {
+                overflow-x: auto;
+                justify-content: flex-start;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <header class="page-header no-print">
+        <h1>Basic Declaration</h1>
+        <p>Customer Ownership &amp; Sale Declaration</p>
+    </header>
+
+    <main class="editor-layout">
+
+        <!-- EDITOR -->
+        <section class="editor-card no-print">
+
+            <h2>Enter Declaration Details</h2>
+
+            <div class="field">
+                <label for="transactionNo">Transaction No.</label>
+                <input id="transactionNo" type="text">
+            </div>
+
+            <div class="field">
+                <label for="date">Date</label>
+                <input id="date" type="date">
+            </div>
+
+            <div class="field">
+                <label for="branch">Branch</label>
+                <input id="branch" type="text">
+            </div>
+
+            <div class="field">
+                <label for="customerName">Customer Name</label>
+                <input id="customerName" type="text">
+            </div>
+
+            <div class="field">
+                <label for="mobile">Mobile</label>
+                <input id="mobile" type="text">
+            </div>
+
+            <div class="two-fields">
+
+                <div class="field">
+                    <label for="pan">PAN</label>
+                    <input id="pan" type="text">
+                </div>
+
+                <div class="field">
+                    <label for="aadhaarLast4">Aadhaar / ID (Last 4 digits)</label>
+                    <input id="aadhaarLast4" type="text" maxlength="4">
+                </div>
+
+            </div>
+
+            <div class="field">
+                <label for="articleDescription">Article Description</label>
+                <textarea id="articleDescription"></textarea>
+            </div>
+
+            <div class="two-fields">
+
+                <div class="field">
+                    <label for="grossWeight">Gross Weight</label>
+                    <input id="grossWeight" type="text">
+                </div>
+
+                <div class="field">
+                    <label for="purity">Purity</label>
+                    <input id="purity" type="text">
+                </div>
+
+            </div>
+
+            <div class="field">
+                <label for="finalPurchaseValue">Final Purchase Value</label>
+                <input id="finalPurchaseValue" type="text">
+            </div>
+
+            <div class="field">
+                <label for="staffNameId">Staff Name / ID</label>
+                <input id="staffNameId" type="text">
+            </div>
+
+            <div class="field">
+                <label for="invoiceNo">Transaction / Invoice No.</label>
+                <input id="invoiceNo" type="text">
+            </div>
+
+            <div class="button-row">
+                <button class="button button-secondary" type="button" onclick="resetForm()">
+                    Reset
+                </button>
+
+                <button id="saveDeclarationButton" class="button button-primary" type="button">
+                    Save &amp; Print Declaration
+                </button>
+                <span id="saveDeclarationStatus" class="save-status" aria-live="polite"></span>
+            </div>
+
+        </section>
+
+        <!-- PRINT DOCUMENT -->
+        <section class="preview-area">
+
+            <article class="document" id="printDocument">
+
+                <header class="document-header">
+                    <div class="company-name">PALLITHARA GOLD PAY LLP</div>
+                    <div class="document-subtitle">For Daily Gold Pay Transactions</div>
+                </header>
+
+                <h1 class="document-title">
+                    CUSTOMER OWNERSHIP &amp; SALE DECLARATION
+                </h1>
+
+                <section class="document-fields">
+
+                    <div class="document-row">
+
+                        <div class="document-field">
+                            <span class="document-label">Transaction No.:</span>
+                            <span class="document-value" id="printTransactionNo"></span>
+                        </div>
+
+                        <div class="document-field">
+                            <span class="document-label">Date:</span>
+                            <span class="document-value" id="printDate"></span>
+                        </div>
+
+                    </div>
+
+                    <div class="document-row single">
+
+                        <div class="document-field">
+                            <span class="document-label">Branch:</span>
+                            <span class="document-value" id="printBranch"></span>
+                        </div>
+
+                    </div>
+
+                    <div class="document-row single">
+
+                        <div class="document-field">
+                            <span class="document-label">Customer Name:</span>
+                            <span class="document-value" id="printCustomerName"></span>
+                        </div>
+
+                    </div>
+
+                    <div class="document-row">
+
+                        <div class="document-field">
+                            <span class="document-label">Mobile:</span>
+                            <span class="document-value" id="printMobile"></span>
+                        </div>
+
+                        <div class="document-field">
+                            <span class="document-label">PAN:</span>
+                            <span class="document-value" id="printPan"></span>
+                        </div>
+
+                    </div>
+
+                    <div class="document-row single">
+
+                        <div class="document-field">
+                            <span class="document-label">Aadhaar / ID (Last 4 digits):</span>
+                            <span class="document-value" id="printAadhaar"></span>
+                        </div>
+
+                    </div>
+
+                    <div class="document-row single">
+
+                        <div class="document-field">
+                            <span class="document-label">Article Description:</span>
+                            <span class="document-value" id="printArticle"></span>
+                        </div>
+
+                    </div>
+
+                    <div class="document-row">
+
+                        <div class="document-field">
+                            <span class="document-label">Gross Weight (g):</span>
+                            <span class="document-value" id="printGrossWeight"></span>
+                        </div>
+
+                        <div class="document-field">
+                            <span class="document-label">Purity:</span>
+                            <span class="document-value" id="printPurity"></span>
+                        </div>
+
+                    </div>
+
+                    <div class="document-row single">
+
+                        <div class="document-field">
+                            <span class="document-label">Final Purchase Value:</span>
+                            <span>₹</span>
+                            <span class="document-value" id="printValue"></span>
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <section class="declaration-box">
+
+                    <div class="declaration-heading">Declaration</div>
+
+                    <p>
+                        I hereby declare that the gold/silver ornaments or articles described above
+                        are lawfully owned by me, and I have full authority to sell them.
+                    </p>
+
+                    <p>
+                        I further declare that these articles are not stolen, pledged, disputed or
+                        unlawfully obtained and are not subject to any third-party claim.
+                    </p>
+
+                    <p>
+                        I have voluntarily offered the articles for sale to Pallithara Gold Pay LLP.
+                        The articles have been tested/valued in my presence, and the weight, purity,
+                        applicable rate and final purchase value have been explained to and accepted by me.
+                    </p>
+
+                    <p>
+                        I authorize Pallithara Gold Pay LLP to transfer the agreed amount to the bank
+                        account provided by me. I confirm that the KYC, ownership and bank details
+                        submitted by me are true and correct.
+                    </p>
+
+                    <p>
+                        If any ownership dispute, police enquiry, legal claim or complaint subsequently
+                        arises regarding these articles, I agree to cooperate with Pallithara Gold Pay LLP
+                        and the appropriate authorities and accept responsibility for any false declaration
+                        made by me.
+                    </p>
+
+                    <p>
+                        I confirm that I have read/understood the above declaration and voluntarily agree to it.
+                    </p>
+
+                </section>
+
+                <section class="signature-area">
+
+                    <div class="signature-grid">
+
+                        <div>
+                            <div class="signature-line"></div>
+                            <div class="signature-label">Customer Signature</div>
+                        </div>
+
+                        <div>
+                            <div class="signature-line" id="printSignatureName"></div>
+                            <div class="signature-label">
+                                Customer Name: <span id="printSignatureCustomer"></span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="signature-line" id="printStaffLine"></div>
+                            <div class="signature-label">
+                                Staff Name/ID: <span id="printStaff"></span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="signature-line" id="printInvoiceLine"></div>
+                            <div class="signature-label">
+                                Transaction/Invoice No.: <span id="printInvoice"></span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </article>
+
+        </section>
+
+    </main>
+
+    <script src="../static/js/api.js"></script>
+    <script src="../static/js/transaction-state.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+
+            const ids = [
+                "transactionNo",
+                "date",
+                "branch",
+                "customerName",
+                "mobile",
+                "pan",
+                "aadhaarLast4",
+                "articleDescription",
+                "grossWeight",
+                "purity",
+                "finalPurchaseValue",
+                "staffNameId",
+                "invoiceNo"
+            ];
+
+            const printMap = {
+                transactionNo: "printTransactionNo",
+                branch: "printBranch",
+                customerName: "printCustomerName",
+                mobile: "printMobile",
+                pan: "printPan",
+                aadhaarLast4: "printAadhaar",
+                articleDescription: "printArticle",
+                grossWeight: "printGrossWeight",
+                purity: "printPurity",
+                finalPurchaseValue: "printValue"
+            };
+
+            function getData() {
+                if (typeof getTransactionData === "function") {
+                    return getTransactionData() || {};
+                }
+
+                return {};
+            }
+
+            function formatDate(value) {
+                if (!value) return "";
+
+                const parts = value.split("-");
+
+                if (parts.length === 3) {
+                    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+                }
+
+                return value;
+            }
+
+            function fillFromTransaction() {
+
+                const data = getData();
+
+                const values = {
+                    transactionNo: data.transactionNo || data.invoiceNo || "",
+                    date: data.date || data.transactionDate || "",
+                    branch: data.branch || "",
+                    customerName: data.customerName || "",
+                    mobile: data.mobile || "",
+                    pan: data.pan || "",
+                    aadhaarLast4: data.aadhaarLast4 ||
+                        (
+                            String(data.documentType || "")
+                                .toLowerCase()
+                                .includes("aadhaar")
+                                ? String(data.documentNumber || "").slice(-4)
+                                : ""
+                        ),
+                    articleDescription: data.articleDescription || "",
+                    grossWeight: data.grossWeight || "",
+                    purity: data.purity || "",
+                    finalPurchaseValue: data.finalPurchaseValue || data.estimatedValue || "",
+                    staffNameId: data.staffNameId || "",
+                    invoiceNo: data.invoiceNo || data.transactionNo || ""
+                };
+
+                ids.forEach(id => {
+
+                    const field = document.getElementById(id);
+
+                    if (!field) return;
+
+                    if (!field.value && values[id]) {
+                        field.value = values[id];
+                    }
+                });
+
+                updatePreview(false);
+            }
+
+            function updatePreview(persist = true) {
+
+                ids.forEach(id => {
+
+                    const field = document.getElementById(id);
+                    if (!field) return;
+
+                    const target = printMap[id];
+
+                    if (target) {
+                        document.getElementById(target).textContent = field.value.trim();
+                    }
+                });
+
+                document.getElementById("printDate").textContent =
+                    formatDate(document.getElementById("date").value);
+
+                document.getElementById("printSignatureCustomer").textContent =
+                    document.getElementById("customerName").value.trim();
+
+                document.getElementById("printStaff").textContent =
+                    document.getElementById("staffNameId").value.trim();
+
+                document.getElementById("printInvoice").textContent =
+                    document.getElementById("invoiceNo").value.trim();
+
+                if (persist) {
+                    saveState();
+                }
+            }
+
+            function saveState() {
+
+                if (typeof setTransactionData !== "function") return;
+
+                setTransactionData({
+                    transactionNo: document.getElementById("transactionNo").value.trim(),
+                    date: document.getElementById("date").value,
+                    branch: document.getElementById("branch").value.trim(),
+                    customerName: document.getElementById("customerName").value.trim(),
+                    mobile: document.getElementById("mobile").value.trim(),
+                    pan: document.getElementById("pan").value.trim(),
+                    aadhaarLast4: document.getElementById("aadhaarLast4").value.trim(),
+                    articleDescription: document.getElementById("articleDescription").value.trim(),
+                    grossWeight: document.getElementById("grossWeight").value.trim(),
+                    purity: document.getElementById("purity").value.trim(),
+                    finalPurchaseValue: document.getElementById("finalPurchaseValue").value.trim(),
+                    staffNameId: document.getElementById("staffNameId").value.trim(),
+                    invoiceNo: document.getElementById("invoiceNo").value.trim(),
+                    declarationType: "Basic Declaration"
+                });
+            }
+
+            ids.forEach(id => {
+
+                const field = document.getElementById(id);
+
+                if (!field) return;
+
+                field.addEventListener("input", updatePreview);
+                field.addEventListener("change", updatePreview);
+            });
+
+            window.addEventListener("pallitharaTransactionUpdated", () => {
+                fillFromTransaction();
+            });
+
+            fillFromTransaction();
+
+            setInterval(fillFromTransaction, 500);
+
+
+            function buildSavePayload() {
+                const data = getData();
+                const aadhaarNumber = data.aadhaarNumber ||
+                    (String(data.documentType || "").toLowerCase().includes("aadhaar")
+                        ? String(data.documentNumber || "")
+                        : "");
+
+                return {
+                    customer_name: document.getElementById("customerName").value.trim(),
+                    aadhaar_number: aadhaarNumber,
+                    pan_number: document.getElementById("pan").value.trim() || data.panNumber || null,
+                    raw_ocr_customer_name: data.rawOcrCustomerName || "",
+                    raw_ocr_aadhaar_number: data.rawOcrAadhaarNumber || "",
+                    raw_ocr_pan_number: data.rawOcrPanNumber || null,
+                    confidence_scores: data.confidenceScores || {},
+                    transaction_no: document.getElementById("transactionNo").value.trim() || null,
+                    mobile: document.getElementById("mobile").value.trim() || null,
+                    article_description: document.getElementById("articleDescription").value.trim() || null,
+                    gross_weight: document.getElementById("grossWeight").value.trim() || null,
+                    purity: document.getElementById("purity").value.trim() || null,
+                    final_purchase_value: document.getElementById("finalPurchaseValue").value.trim() || null,
+                    staff_name_id: document.getElementById("staffNameId").value.trim() || null
+                };
+            }
+
+            async function saveAndPrintDeclaration() {
+                const button = document.getElementById("saveDeclarationButton");
+                const status = document.getElementById("saveDeclarationStatus");
+                const payload = buildSavePayload();
+
+                if (!payload.aadhaar_number) {
+                    status.textContent =
+                        "Aadhaar is required by the current backend save schema.";
+                    return;
+                }
+
+                if (!payload.raw_ocr_aadhaar_number) {
+                    status.textContent =
+                        "Original Aadhaar OCR data is missing. Scan the document again.";
+                    return;
+                }
+
+                button.disabled = true;
+                button.textContent = "Saving...";
+                status.textContent = "";
+
+                try {
+                    // 1. Save the declaration to the backend.
+                    const record =
+                        await PallitharaAPI.saveDeclarationRecord(payload);
+
+                    setTransactionData({
+                        backendRecordId: record.id,
+                        backendRecord: record,
+                        declarationSaved: true,
+                        transactionNo: record.transaction_no ||
+                            payload.transaction_no || ""
+                    });
+
+                    status.textContent =
+                        `Record #${record.id} saved. Generating PDF...`;
+
+                    button.textContent = "Generating PDF...";
+
+                    // 2. Generate and download the backend PDF.
+                    await PallitharaAPI.downloadDeclarationPdf(record.id);
+
+                    status.textContent =
+                        `Record #${record.id} saved. PDF download requested.`;
+
+                    button.textContent = "Saved — PDF Downloaded";
+                } catch (error) {
+                    console.error("Save or PDF generation failed:", error);
+
+                    status.textContent =
+                        error.message ||
+                        "The declaration could not be saved or its PDF generated.";
+
+                    button.textContent = "Save & Print Declaration";
+                } finally {
+                    button.disabled = false;
+                }
+            }
+
+            document.getElementById("saveDeclarationButton")?.addEventListener(
+                "click",
+                saveAndPrintDeclaration
+            );
+
+            window.resetForm = function () {
+
+                ids.forEach(id => {
+                    const field = document.getElementById(id);
+
+                    if (field) {
+                        field.value = "";
+                    }
+                });
+
+                updatePreview();
+            };
+
+        });
+    </script>
+
+</body>
+
+</html>

@@ -2,3 +2,24 @@
 /test.py
 /env
 /.vscode
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Environment secrets
+.env
+.env.*
+
+# Keep the example environment template
+!.env.example
+
+# Local database and generated data
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Virtual environments
+.venv/
+venv/

@@ -1,0 +1,5 @@
+function printDeclaration() {
+
+    window.print();
+
+}
