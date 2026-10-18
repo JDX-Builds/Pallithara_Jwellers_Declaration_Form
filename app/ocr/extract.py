@@ -50,14 +50,34 @@ def extract_pan_number(ocr_lines: list[dict]) -> tuple[str | None, float]:
 # Shared across both extraction paths so name candidates are filtered consistently
 NAME_SKIP_WORDS = ["government", "india", "income tax", "unique identification", "authority", "male", "female"]
 
+NAME_MIN_CONFIDENCE = 0.90      # below this, a name is treated as unreadable (returned as None)
+NAME_REVIEW_CONFIDENCE = 0.97   # between the two: accepted, but flagged "please double-check"
+NAME_CHARS_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]*$")
+
+
+def _looks_like_name(text: str, confidence: float) -> bool:
+    """
+    A name candidate must be read confidently, use only English letters (plus space . ' -),
+    and contain a capital letter (Aadhaar prints names in Title Case or ALL CAPS,
+    so an all-lowercase string such as 'ecooew' is OCR noise, not a name).
+    """
+    if confidence < NAME_MIN_CONFIDENCE:
+        return False
+    if not NAME_CHARS_RE.match(text):
+        return False
+    if not any(ch.isupper() for ch in text):
+        return False
+    return True
+
 
 def extract_name(ocr_lines: list[dict], document_type: str) -> tuple[str | None, float]:
     """
     Anchored extraction: Aadhaar layout reliably places the customer's name
     directly above the DOB line. We locate DOB first (easy to detect via
-    date pattern or label), then take the nearest valid line above it,
-    filtered against the same skip-word list used in the fallback path.
-    Falls back to a full-scan skip-word heuristic only if no DOB line is found.
+    date pattern or label), then take the nearest valid line above it.
+    Falls back to a full-scan heuristic only if no DOB line is found.
+    Returns (None, 0.0) when nothing passes the quality check, so staff are
+    asked to type the name instead of being handed a wrong one.
     """
     dob_pattern = re.compile(r"\d{2}[/-]\d{2}[/-]\d{4}")
     dob_label_words = ["dob", "year of birth", "date of birth"]
@@ -77,11 +97,11 @@ def extract_name(ocr_lines: list[dict], document_type: str) -> tuple[str | None,
                 continue
             if any(word in lowered for word in NAME_SKIP_WORDS):
                 continue
-            if any(char.isdigit() for char in text):
+            if not _looks_like_name(text, ocr_lines[i]["confidence"]):
                 continue
             return text, ocr_lines[i]["confidence"]
 
-    # Fallback: full-scan skip-word heuristic, used only if DOB wasn't found at all
+    # Fallback: full-scan heuristic, used only if DOB wasn't found at all
     for line in ocr_lines:
         text = line["text"].strip()
         lowered = text.lower()
@@ -89,7 +109,7 @@ def extract_name(ocr_lines: list[dict], document_type: str) -> tuple[str | None,
             continue
         if any(word in lowered for word in NAME_SKIP_WORDS):
             continue
-        if any(char.isdigit() for char in text):
+        if not _looks_like_name(text, line["confidence"]):
             continue
         return text, line["confidence"]
 
@@ -102,26 +122,38 @@ def extract_fields(ocr_lines: list[dict], document_type: str) -> dict:
     document_type = 'aadhaar' -> mandatory, extracts customer_name + aadhaar_number
     document_type = 'pan'     -> optional, extracts pan_number only
                                   (name always comes from Aadhaar, not re-extracted here)
+    'warnings' lists anything the staff member needs to fix or double-check.
     """
     result = {
         "customer_name": None,
         "pan_number": None,
         "aadhaar_number": None,
-        "confidence_scores": {}
+        "confidence_scores": {},
+        "warnings": [],
     }
 
     if document_type == "aadhaar":
         name, name_conf = extract_name(ocr_lines, document_type)
         result["customer_name"] = name
         result["confidence_scores"]["customer_name"] = name_conf
+        if name is None:
+            result["warnings"].append("Name could not be read reliably - please type it in from the card.")
+        elif name_conf < NAME_REVIEW_CONFIDENCE:
+            result["warnings"].append("Name was read with low confidence - please double-check it.")
 
         number, conf = extract_aadhaar_number(ocr_lines)
         result["aadhaar_number"] = number
         result["confidence_scores"]["aadhaar_number"] = conf
+        if number is None:
+            result["warnings"].append(
+                "Aadhaar number not found - retake the photo (card flat, well lit, filling the frame) or type it in."
+            )
 
     elif document_type == "pan":
         number, conf = extract_pan_number(ocr_lines)
         result["pan_number"] = number
         result["confidence_scores"]["pan_number"] = conf
+        if number is None:
+            result["warnings"].append("PAN number not found - retake the photo or leave PAN blank.")
 
     return result

@@ -10,11 +10,11 @@ from app.models.orm_models import DeclarationRecord
 
 BASE_DIR = Path(__file__).resolve().parent.parent          # points to app/
 TEMPLATES_DIR = BASE_DIR / "templates"
-FONTS_DIR = BASE_DIR / "static" / "fonts"
 GENERATED_FORMS_DIR = BASE_DIR.parent / "data" / "generated_forms"
 
 IST = ZoneInfo("Asia/Kolkata")
 
+# autoescape on: text like "Ring & Chain <22K>" prints exactly as typed
 _env = Environment(
     loader=FileSystemLoader(str(TEMPLATES_DIR)),
     autoescape=select_autoescape(["html"]),
@@ -29,7 +29,7 @@ def mask_aadhaar(aadhaar_number: str | None) -> str:
 
 
 def format_ist_date(dt) -> str:
-    """Database timestamps are UTC; convert to IST before printing the date."""
+    """Database timestamps are UTC; convert to IST so the printed date is correct."""
     if not dt:
         return ""
     if dt.tzinfo is None:
@@ -55,8 +55,6 @@ def generate_declaration_pdf(record: DeclarationRecord, force_regenerate: bool =
     template = _env.get_template("aadhaar_form.html")
 
     html_content = template.render(
-        font_regular=(FONTS_DIR / "DejaVuSerif.ttf").as_posix(),
-        font_bold=(FONTS_DIR / "DejaVuSerif-Bold.ttf").as_posix(),
         transaction_no=record.transaction_no or "",
         transaction_date=format_ist_date(record.transaction_date),
         outlet_name=record.outlet_name or "",

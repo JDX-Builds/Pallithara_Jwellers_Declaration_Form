@@ -4,9 +4,12 @@ from sqlalchemy.orm import Session
 from app.models.db import get_db
 from app.models.schemas import OCRExtractionResult, DeclarationRecordCreate, DeclarationRecordResponse
 from app.models.orm_models import DeclarationRecord
+from app.ocr.preprocess import InvalidImageError
 from app.services.document_service import process_scanned_document, create_declaration_record
 
 router = APIRouter(prefix="/documents", tags=["documents"])
+
+MAX_UPLOAD_BYTES = 15 * 1024 * 1024   # 15 MB - phone photos are usually 2-8 MB
 
 
 @router.post("/scan", response_model=OCRExtractionResult)
@@ -17,13 +20,20 @@ async def scan_document(
     """
     Called once per document upload — Aadhaar and PAN are scanned separately.
     Returns extracted fields for the employee to review before final save.
+    'warnings' in the response lists fields staff must type in or double-check.
     """
     if document_type not in ("aadhaar", "pan"):
         raise HTTPException(status_code=400, detail="document_type must be 'aadhaar' or 'pan'")
 
-    image_bytes = await file.read()
-    result = process_scanned_document(image_bytes, document_type)
-    return result
+    # Read one byte past the limit so an oversized file is detected without loading all of it
+    image_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(image_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Image is too large (maximum 15 MB).")
+
+    try:
+        return process_scanned_document(image_bytes, document_type)
+    except InvalidImageError as e:
+        raise HTTPException(status_code=400, detail=f"{e} Please upload a JPG or PNG photo of the card.")
 
 
 @router.post("/", response_model=DeclarationRecordResponse)
