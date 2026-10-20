@@ -1,3 +1,5 @@
+import re
+
 from sqlalchemy.orm import Session
 
 from app.ocr.preprocess import prepare_images
@@ -7,34 +9,68 @@ from app.models.orm_models import DeclarationRecord
 from app.models.schemas import OCRExtractionResult, DeclarationRecordCreate
 from app.core.config import settings
 
+TRUSTED_CONFIDENCE = 0.97   # a complete read at or above this is accepted without a second opinion
+                            # (same level below which staff see a 'double-check' warning)
 
-def _completeness(extracted: dict, document_type: str) -> tuple[int, int]:
-    """Returns (fields_found, fields_expected) for a scan result."""
-    if document_type == "aadhaar":
-        found = int(extracted["customer_name"] is not None) + int(extracted["aadhaar_number"] is not None)
-        return found, 2
-    return int(extracted["pan_number"] is not None), 1
+# Fields expected from each document type, and how they are named in staff-facing messages
+EXPECTED_FIELDS = {
+    "aadhaar": ("customer_name", "aadhaar_number"),
+    "pan": ("pan_number",),
+}
+FIELD_LABELS = {"customer_name": "name", "aadhaar_number": "Aadhaar number", "pan_number": "PAN number"}
+
+
+def _summarise(extracted: dict, document_type: str) -> tuple[int, int, float]:
+    """Returns (fields_found, fields_expected, lowest_confidence_among_found_fields)."""
+    fields = EXPECTED_FIELDS[document_type]
+    found = [f for f in fields if extracted[f] is not None]
+    lowest = min((extracted["confidence_scores"][f] for f in found), default=0.0)
+    return len(found), len(fields), lowest
+
+
+def _disagreements(results: list[dict], document_type: str) -> list[str]:
+    """If two reads of the same photo gave different values for a field, staff must check it."""
+    notes = []
+    for field in EXPECTED_FIELDS[document_type]:
+        values = {re.sub(r"\s+", "", str(r[field])).lower() for r in results if r[field] is not None}
+        if len(values) > 1:
+            notes.append(
+                f"Two readings of this photo disagree on the {FIELD_LABELS[field]} - "
+                f"please check it carefully against the card."
+            )
+    return notes
 
 
 def process_scanned_document(image_bytes: bytes, document_type: str) -> OCRExtractionResult:
     """
     Full pipeline: raw image bytes in -> extracted fields out.
-    The photo is cropped/straightened first. If that result is missing a field,
-    OCR is retried on the original photo (in case the crop cut something off)
-    and the more complete result is kept. Images are never saved to disk.
+
+    1. Read the photo as taken (the proven path). If every field was found and read
+       confidently, that is the answer - one OCR pass, same speed as before.
+    2. Otherwise read again on the card cut out and flattened (helps uncropped/tilted
+       photos) and keep the better result (more fields found, then higher confidence).
+    3. If both reads happened and disagree on a field, add a warning.
+    Images are never saved to disk.
     Raises InvalidImageError (from preprocess) if the bytes are not an image.
     """
-    best, best_found = None, -1
+    best, best_key = None, None
+    results = []
 
     for image in prepare_images(image_bytes):
-        ocr_lines = run_ocr(image)
-        extracted = extract_fields(ocr_lines, document_type)
-        found, expected = _completeness(extracted, document_type)
+        extracted = extract_fields(run_ocr(image), document_type)
+        results.append(extracted)
 
-        if found > best_found:
-            best, best_found = extracted, found
-        if found == expected:
-            break
+        found, expected, lowest = _summarise(extracted, document_type)
+        key = (found, lowest)
+        if best is None or key > best_key:
+            best, best_key = extracted, key
+
+        if found == expected and lowest >= TRUSTED_CONFIDENCE:
+            break   # complete and confident: no need for a second opinion
+
+    warnings = list(best["warnings"])
+    if len(results) > 1:
+        warnings += _disagreements(results, document_type)
 
     return OCRExtractionResult(
         document_type=document_type,
@@ -42,7 +78,7 @@ def process_scanned_document(image_bytes: bytes, document_type: str) -> OCRExtra
         pan_number=best["pan_number"],
         aadhaar_number=best["aadhaar_number"],
         confidence_scores=best["confidence_scores"],
-        warnings=best["warnings"],
+        warnings=warnings,
     )
 
 
