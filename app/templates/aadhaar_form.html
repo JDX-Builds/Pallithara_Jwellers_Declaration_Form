@@ -1,27 +1,29 @@
+<!-- app/templates/aadhaar_form.html -->
 <!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
 <style>
+    @font-face { font-family: "DejaVuSerif"; src: url("{{ font_regular }}"); }
+    @font-face { font-family: "DejaVuSerif"; src: url("{{ font_bold }}"); font-weight: bold; }
+
     @page { size: A4; margin: 1.5cm; }
 
-    body { font-family: Helvetica; font-size: 9.5pt; color: #000; }
+    body { font-family: "DejaVuSerif"; font-size: 9.5pt; color: #000; }
     h1 { text-align: center; font-size: 13pt; margin: 0; }
-    h2 { text-align: center; font-size: 11pt; margin: 2px 0 14px 0; }
+    h2 { text-align: center; font-size: 11pt; margin: 2px 0 12px 0; }
 
-    table.form { width: 100%; }
-    table.form td { padding: 7px 0 2px 0; vertical-align: bottom; font-size: 9.5pt; }
-    table.form td.label { font-weight: bold; padding-right: 10px; }
-    table.form td.value { border-bottom: 1px solid #000; padding-left: 6px; }
+    table.form { width: 100%; border-collapse: collapse; }
+    table.form td { padding: 5px 0 2px 0; vertical-align: bottom; }
+    td.label { font-weight: bold; padding-right: 6px; }
+    td.value { border-bottom: 1px solid #000; }
 
-    .declaration { text-align: justify; line-height: 1.35; }
+    .declaration { margin-top: 12px; text-align: justify; line-height: 1.35; }
     .declaration p { margin: 0 0 5px 0; }
 
-    table.signature { width: 100%; }
-    table.signature td { padding: 8px 0 2px 0; vertical-align: bottom; font-size: 9.5pt; }
-    table.signature td.label { font-weight: bold; padding-right: 10px; }
-    table.signature td.value { border-bottom: 1px solid #000; padding-left: 6px; }
-    table.signature td.sign-line { border-bottom: 1px solid #000; height: 85px; }
+    table.signature { width: 100%; border-collapse: collapse; margin-top: 18px; }
+    table.signature td { padding: 8px 0 2px 0; vertical-align: bottom; }
+    td.sign-line { border-bottom: 1px solid #000; height: 34px; }
 </style>
 </head>
 <body>
@@ -31,9 +33,9 @@
 
     <table class="form">
         <tr>
-            <td class="label" width="28%">Transaction No.:</td>
+            <td class="label" width="30%">Transaction No.:</td>
             <td class="value" width="30%">{{ transaction_no }}</td>
-            <td class="label" width="14%" align="right">Date:</td>
+            <td class="label" width="12%" align="right">Date:</td>
             <td class="value" width="28%">{{ transaction_date }}</td>
         </tr>
         <tr>
@@ -62,20 +64,18 @@
         </tr>
         <tr>
             <td class="label">Gross Weight:</td>
-            <td class="value">{% if gross_weight %}{{ gross_weight }} g{% endif %}</td>
+            <td class="value">{{ gross_weight }} g</td>
             <td class="label" align="right">Purity:</td>
             <td class="value">{{ purity }}</td>
         </tr>
         <tr>
             <td class="label">Final Purchase Value:</td>
-            <td class="value" colspan="3">{% if final_purchase_value %}Rs. {{ final_purchase_value }}{% endif %}</td>
+            <td class="value" colspan="3">₹{{ final_purchase_value }}</td>
         </tr>
     </table>
 
-    <br/><br/>
-
     <div class="declaration">
-        <p><b>Declaration</b></p>
+        <p><strong>Declaration</strong></p>
         <p>I hereby declare that the gold/silver ornaments or articles described above are lawfully owned by me, and I have full authority to sell them.</p>
         <p>I further declare that these articles are not stolen, pledged, disputed or unlawfully obtained and are not subject to any third-party claim.</p>
         <p>I have voluntarily offered the articles for sale to Pallithara Gold Pay LLP. The articles have been tested/valued in my presence, and the weight, purity, applicable rate and final purchase value have been explained to and accepted by me.</p>
@@ -83,8 +83,6 @@
         <p>If any ownership dispute, police enquiry, legal claim or complaint subsequently arises regarding these articles, I agree to cooperate with Pallithara Gold Pay LLP and the appropriate authorities and accept responsibility for any false declaration made by me.</p>
         <p>I confirm that I have read/understood the above declaration and voluntarily agree to it.</p>
     </div>
-
-    <br/>
 
     <table class="signature">
         <tr>

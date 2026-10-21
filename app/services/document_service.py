@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from app.ocr.preprocess import prepare_images
+from app.ocr.preprocess import preprocess_pipeline
 from app.ocr.engine import run_ocr
 from app.ocr.extract import extract_fields
 from app.models.orm_models import DeclarationRecord
@@ -8,41 +8,21 @@ from app.models.schemas import OCRExtractionResult, DeclarationRecordCreate
 from app.core.config import settings
 
 
-def _completeness(extracted: dict, document_type: str) -> tuple[int, int]:
-    """Returns (fields_found, fields_expected) for a scan result."""
-    if document_type == "aadhaar":
-        found = int(extracted["customer_name"] is not None) + int(extracted["aadhaar_number"] is not None)
-        return found, 2
-    return int(extracted["pan_number"] is not None), 1
-
-
 def process_scanned_document(image_bytes: bytes, document_type: str) -> OCRExtractionResult:
     """
     Full pipeline: raw image bytes in -> extracted fields out.
-    The photo is cropped/straightened first. If that result is missing a field,
-    OCR is retried on the original photo (in case the crop cut something off)
-    and the more complete result is kept. Images are never saved to disk.
-    Raises InvalidImageError (from preprocess) if the bytes are not an image.
+    Image is never saved to disk — processed entirely in memory.
     """
-    best, best_found = None, -1
-
-    for image in prepare_images(image_bytes):
-        ocr_lines = run_ocr(image)
-        extracted = extract_fields(ocr_lines, document_type)
-        found, expected = _completeness(extracted, document_type)
-
-        if found > best_found:
-            best, best_found = extracted, found
-        if found == expected:
-            break
+    processed_image = preprocess_pipeline(image_bytes)
+    ocr_lines = run_ocr(processed_image)
+    extracted = extract_fields(ocr_lines, document_type)
 
     return OCRExtractionResult(
         document_type=document_type,
-        customer_name=best["customer_name"],
-        pan_number=best["pan_number"],
-        aadhaar_number=best["aadhaar_number"],
-        confidence_scores=best["confidence_scores"],
-        warnings=best["warnings"],
+        customer_name=extracted["customer_name"],
+        pan_number=extracted["pan_number"],
+        aadhaar_number=extracted["aadhaar_number"],
+        confidence_scores=extracted["confidence_scores"]
     )
 
 
