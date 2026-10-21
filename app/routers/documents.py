@@ -1,3 +1,5 @@
+import cv2
+import numpy as np
 from fastapi import APIRouter, UploadFile, File, Form, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -7,6 +9,15 @@ from app.models.orm_models import DeclarationRecord
 from app.services.document_service import process_scanned_document, create_declaration_record
 
 router = APIRouter(prefix="/documents", tags=["documents"])
+
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+
+
+def _is_decodable_image(data: bytes) -> bool:
+    """True only if OpenCV can actually decode the bytes as an image."""
+    if not data:
+        return False
+    return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR) is not None
 
 
 @router.post("/scan", response_model=OCRExtractionResult)
@@ -21,7 +32,12 @@ async def scan_document(
     if document_type not in ("aadhaar", "pan"):
         raise HTTPException(status_code=400, detail="document_type must be 'aadhaar' or 'pan'")
 
-    image_bytes = await file.read()
+    image_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(image_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File too large (max 10 MB)")
+    if not _is_decodable_image(image_bytes):
+        raise HTTPException(status_code=400, detail="file must be an image")
+
     result = process_scanned_document(image_bytes, document_type)
     return result
 

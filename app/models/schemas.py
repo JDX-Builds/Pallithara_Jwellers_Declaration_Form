@@ -1,6 +1,14 @@
-from pydantic import BaseModel
+import re
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from typing import Optional
+
+from pydantic import BaseModel, field_validator
+
+from app.ocr.extract import verhoeff_checksum_valid
+
+PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
+MOBILE_RE = re.compile(r"^[6-9][0-9]{9}$")
 
 
 class OCRExtractionResult(BaseModel):
@@ -44,6 +52,52 @@ class DeclarationRecordCreate(BaseModel):
     purity: Optional[str] = None
     final_purchase_value: Optional[str] = None
     staff_name_id: Optional[str] = None
+
+    # ---- Input validation (issue 2) ----
+    @field_validator("aadhaar_number")
+    @classmethod
+    def _check_aadhaar(cls, v: str) -> str:
+        v = re.sub(r"[\s-]", "", v)
+        if not re.fullmatch(r"[2-9][0-9]{11}", v):
+            raise ValueError("Aadhaar must be 12 digits and cannot start with 0 or 1")
+        if not verhoeff_checksum_valid(v):
+            raise ValueError("Aadhaar number failed checksum")
+        return v
+
+    @field_validator("pan_number")
+    @classmethod
+    def _check_pan(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        v = v.strip().upper()
+        if not PAN_RE.fullmatch(v):
+            raise ValueError("PAN must look like ABCDE1234F")
+        return v
+
+    @field_validator("mobile")
+    @classmethod
+    def _check_mobile(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        v = re.sub(r"[\s-]", "", v)
+        if not MOBILE_RE.fullmatch(v):
+            raise ValueError("Mobile must be 10 digits starting with 6-9")
+        return v
+
+    @field_validator("gross_weight", "final_purchase_value")
+    @classmethod
+    def _check_positive_number(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        v = v.strip()
+        if not re.fullmatch(r"[0-9]+(\.[0-9]+)?", v):
+            raise ValueError("Must be a positive number, e.g. 12.5")
+        try:
+            if Decimal(v) <= 0:
+                raise ValueError("Must be greater than 0")
+        except InvalidOperation:
+            raise ValueError("Must be a positive number")
+        return v
 
 
 class DeclarationRecordResponse(BaseModel):
