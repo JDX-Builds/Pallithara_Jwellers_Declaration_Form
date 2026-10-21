@@ -5,7 +5,6 @@ import numpy as np
 MAX_DETECT_SIDE = 800          # card detection runs on a small copy (fast)
 MAX_CARD_SIDE = 1800           # long side of the cropped card sent to OCR
 MAX_FALLBACK_SIDE = 2500       # long side when no card is found and the full photo is used
-MAX_FIRST_READ_SIDE = 4000     # first read keeps the photo as-is; only giant (>12MP) photos are shrunk
 MIN_CARD_AREA_RATIO = 0.15     # card must cover at least 15% of the photo
 MAX_CARD_AREA_RATIO = 0.97     # above this the photo is already just the card
 MIN_RECTANGULARITY = 0.88      # contour must fill at least 88% of its 4-corner box
@@ -164,22 +163,22 @@ def denoise(image: np.ndarray) -> np.ndarray:
     return cv2.fastNlMeansDenoisingColored(image, None, 10, 10, 7, 21)
 
 
-def prepare_images(image_bytes: bytes):
+def prepare_images(image_bytes: bytes) -> list:
     """
-    Yields the images to try OCR on, in this order:
-      1. the photo as taken + denoise  (exactly what the proven earlier pipeline read)
-      2. the card cut out and flattened + denoise  (helps uncropped / tilted photos)
-    The second image is only built if the caller asks for it, so a clean photo
-    costs no extra time. Raises InvalidImageError if the bytes are not an image.
+    Returns the images to try OCR on, best first:
+      1. the card cut out, straightened and denoised
+      2. (only if a crop was made) the original photo, as a safety net in case
+         the crop cut something off
+    Raises InvalidImageError if the bytes are not an image.
     """
     original = load_image_from_bytes(image_bytes)
-    yield denoise(_limit_size(original, MAX_FIRST_READ_SIDE))
-
     straightened, was_cropped = _crop_card(original)
+    candidates = [denoise(straightened)]
     if was_cropped:
-        yield denoise(straightened)
+        candidates.append(_limit_size(original, MAX_FALLBACK_SIDE))
+    return candidates
 
 
 def preprocess_pipeline(image_bytes: bytes) -> np.ndarray:
-    """Preprocessing for a single read: bytes in, cleaned-up image out (the first image)."""
-    return next(prepare_images(image_bytes))
+    """Full preprocessing pipeline: bytes in, cleaned-up image out (first/best candidate)."""
+    return prepare_images(image_bytes)[0]
