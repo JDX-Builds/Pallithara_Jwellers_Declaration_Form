@@ -63,6 +63,18 @@ class DeclarationRecordCreate(BaseModel):
         if not verhoeff_checksum_valid(v):
             raise ValueError("Aadhaar number failed checksum")
         return v
+    
+    @field_validator(
+        "customer_name", "transaction_no", "article_description",
+        "purity", "staff_name_id",
+    )
+    @classmethod
+    def _ascii_only(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        if not all(32 <= ord(ch) <= 126 for ch in v):
+            raise ValueError("Only English letters, digits and standard symbols are allowed")
+        return v
 
     @field_validator("pan_number")
     @classmethod
