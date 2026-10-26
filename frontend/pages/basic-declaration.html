@@ -806,19 +806,21 @@
 
             function buildSavePayload() {
                 const data = getData();
+                const ocr = data.ocrResult || {};
+                const documentType = String(data.documentType || data.ocrDocumentType || "").toLowerCase();
                 const aadhaarNumber = data.aadhaarNumber ||
-                    (String(data.documentType || "").toLowerCase().includes("aadhaar")
-                        ? String(data.documentNumber || "")
-                        : "");
+                    ocr.aadhaar_number ||
+                    (documentType.includes("aadhaar") ? String(data.documentNumber || "") : "");
 
+                // OCR values are used for audit/save only; they must never block printing.
                 return {
                     customer_name: document.getElementById("customerName").value.trim(),
                     aadhaar_number: aadhaarNumber,
-                    pan_number: document.getElementById("pan").value.trim() || data.panNumber || null,
-                    raw_ocr_customer_name: data.rawOcrCustomerName || "",
-                    raw_ocr_aadhaar_number: data.rawOcrAadhaarNumber || "",
-                    raw_ocr_pan_number: data.rawOcrPanNumber || null,
-                    confidence_scores: data.confidenceScores || {},
+                    pan_number: document.getElementById("pan").value.trim() || data.panNumber || ocr.pan_number || null,
+                    raw_ocr_customer_name: data.rawOcrCustomerName || ocr.customer_name || "",
+                    raw_ocr_aadhaar_number: data.rawOcrAadhaarNumber || ocr.aadhaar_number || "",
+                    raw_ocr_pan_number: data.rawOcrPanNumber || ocr.pan_number || null,
+                    confidence_scores: data.confidenceScores || ocr.confidence_scores || {},
                     transaction_no: document.getElementById("transactionNo").value.trim() || null,
                     mobile: document.getElementById("mobile").value.trim() || null,
                     article_description: document.getElementById("articleDescription").value.trim() || null,
@@ -833,58 +835,39 @@
                 const button = document.getElementById("saveDeclarationButton");
                 const status = document.getElementById("saveDeclarationStatus");
                 const payload = buildSavePayload();
+                const originalLabel = button.textContent;
 
-                if (!payload.aadhaar_number) {
-                    status.textContent =
-                        "Aadhaar is required by the current backend save schema.";
-                    return;
-                }
-
-                if (!payload.raw_ocr_aadhaar_number) {
-                    status.textContent =
-                        "Original Aadhaar OCR data is missing. Scan the document again.";
-                    return;
-                }
-
+                // The declaration is already prepared on screen. Printing must not depend
+                // on session OCR metadata or on the backend being available.
+                updatePreview(false);
                 button.disabled = true;
-                button.textContent = "Saving...";
+                button.textContent = "Preparing print...";
                 status.textContent = "";
 
                 try {
-                    // 1. Save the declaration to the backend.
-                    const record =
-                        await PallitharaAPI.saveDeclarationRecord(payload);
+                    // Save to the backend only when the required original OCR fields exist.
+                    // If they are absent, do not block the user's print workflow.
+                    if (payload.aadhaar_number && payload.raw_ocr_aadhaar_number &&
+                        payload.raw_ocr_customer_name) {
+                        try {
+                            const record = await PallitharaAPI.saveDeclarationRecord(payload);
+                            setTransactionData({
+                                backendRecordId: record.id,
+                                backendRecord: record,
+                                declarationSaved: true,
+                                transactionNo: record.transaction_no || payload.transaction_no || ""
+                            });
+                            status.textContent = `Record #${record.id} saved. Opening print dialog...`;
+                        } catch (saveError) {
+                            // A backend save failure should not prevent printing the document.
+                            console.warn("Backend save skipped/failed; continuing to print:", saveError);
+                        }
+                    }
 
-                    setTransactionData({
-                        backendRecordId: record.id,
-                        backendRecord: record,
-                        declarationSaved: true,
-                        transactionNo: record.transaction_no ||
-                            payload.transaction_no || ""
-                    });
-
-                    status.textContent =
-                        `Record #${record.id} saved. Generating PDF...`;
-
-                    button.textContent = "Generating PDF...";
-
-                    // 2. Generate and download the backend PDF.
-                    await PallitharaAPI.downloadDeclarationPdf(record.id);
-
-                    status.textContent =
-                        `Record #${record.id} saved. PDF download requested.`;
-
-                    button.textContent = "Saved — PDF Downloaded";
-                } catch (error) {
-                    console.error("Save or PDF generation failed:", error);
-
-                    status.textContent =
-                        error.message ||
-                        "The declaration could not be saved or its PDF generated.";
-
-                    button.textContent = "Save & Print Declaration";
+                    window.print();
                 } finally {
                     button.disabled = false;
+                    button.textContent = originalLabel;
                 }
             }
 
