@@ -38,8 +38,8 @@ class DeclarationRecordCreate(BaseModel):
     pan_number: Optional[str] = None
 
     # Raw OCR values, preserved for audit trail
-    raw_ocr_customer_name: str
-    raw_ocr_aadhaar_number: str
+    raw_ocr_customer_name: Optional[str] = None
+    raw_ocr_aadhaar_number: Optional[str] = None
     raw_ocr_pan_number: Optional[str] = None
 
     confidence_scores: dict = {}

@@ -92,28 +92,8 @@
                                 <th>Status</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <tr>
-                                <td>Rahul Kumar</td>
-                                <td>TRX-1024</td>
-                                <td>Gold Chain</td>
-                                <td>17 Sep 2026</td>
-                                <td><span class="badge badge-low">Completed</span></td>
-                            </tr>
-                            <tr>
-                                <td>Anjali Nair</td>
-                                <td>TRX-1023</td>
-                                <td>Gold Ring</td>
-                                <td>17 Sep 2026</td>
-                                <td><span class="badge badge-medium">Pending</span></td>
-                            </tr>
-                            <tr>
-                                <td>Arun Joseph</td>
-                                <td>TRX-1022</td>
-                                <td>Gold Bracelet</td>
-                                <td>16 Sep 2026</td>
-                                <td><span class="badge badge-low">Completed</span></td>
-                            </tr>
+                        <tbody id="recentRecordsBody">
+                            <tr><td colspan="5">Loading saved records…</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -122,6 +102,7 @@
         </main>
     </div>
 
+    <script src="../static/js/api.js"></script>
     <script src="../static/js/layout.js"></script>
 
     <script>
@@ -129,6 +110,25 @@
             sessionStorage.setItem("recordsFilter", filter);
             window.location.href = "records.html";
         }
+
+        function escapeRecent(value) {
+            return String(value ?? "—").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+        }
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const body = document.getElementById("recentRecordsBody");
+            try {
+                const result = await window.PallitharaAPI.getDeclarationRecords();
+                const records = Array.isArray(result) ? result : (result.items || result.records || []);
+                if (!records.length) { body.innerHTML = '<tr><td colspan="5">No saved transactions yet.</td></tr>'; return; }
+                body.innerHTML = records.slice(0, 5).map(record => {
+                    const date = record.transaction_date ? new Date(record.transaction_date).toLocaleDateString() : "—";
+                    return `<tr><td>${escapeRecent(record.customer_name)}</td><td>${escapeRecent(record.transaction_no || "#" + record.id)}</td><td>${escapeRecent(record.article_description)}</td><td>${escapeRecent(date)}</td><td><span class="badge badge-low">Saved</span></td></tr>`;
+                }).join("");
+            } catch (error) {
+                body.innerHTML = `<tr><td colspan="5">Unable to load saved transactions. Check backend connection.</td></tr>`;
+            }
+        });
     </script>
 
 </body>

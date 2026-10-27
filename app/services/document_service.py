@@ -30,11 +30,16 @@ def create_declaration_record(db: Session, data: DeclarationRecordCreate) -> Dec
     """
     Saves a finalized, employee-confirmed declaration record to the database.
     """
-    was_corrected = (
-        data.customer_name != data.raw_ocr_customer_name or
-        data.pan_number != data.raw_ocr_pan_number or
-        data.aadhaar_number != data.raw_ocr_aadhaar_number
-    )
+    # Only compare against raw OCR values when they are actually available.
+    # Missing OCR metadata must not be treated as a correction or fabricated.
+    was_corrected = any((
+        raw_value is not None and confirmed_value != raw_value
+        for confirmed_value, raw_value in (
+            (data.customer_name, data.raw_ocr_customer_name),
+            (data.pan_number, data.raw_ocr_pan_number),
+            (data.aadhaar_number, data.raw_ocr_aadhaar_number),
+        )
+    ))
 
     record = DeclarationRecord(
         customer_name=data.customer_name,

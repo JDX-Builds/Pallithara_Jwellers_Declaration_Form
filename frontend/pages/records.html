@@ -57,11 +57,11 @@
 
 
                 <div class="search-row">
-
                     <input type="search" id="searchCustomer" placeholder="Search customer or transaction..."
-                        onkeyup="searchRecords()">
-
+                        oninput="searchRecords()">
+                    <button type="button" class="secondary-btn" id="refreshRecordsButton">Refresh</button>
                 </div>
+                <p id="recordsStatus" role="status" aria-live="polite"></p>
 
 
                 <div class="table-container">
@@ -91,118 +91,8 @@
                         </thead>
 
 
-                        <tbody>
-
-                            <tr>
-
-                                <td>
-                                    Rahul Kumar
-                                </td>
-
-                                <td>
-                                    TRX-1024
-                                </td>
-
-                                <td>
-                                    PAN
-                                </td>
-
-                                <td>
-                                    Gold Chain
-                                </td>
-
-                                <td>
-                                    17 Sep 2026
-                                </td>
-
-                                <td>
-                                    <span class="badge badge-low">
-                                        Completed
-                                    </span>
-                                </td>
-
-                                <td>
-                                    <button class="secondary-btn view-transaction" data-transaction="TRX-1024">
-                                        View All
-                                    </button>
-                                </td>
-
-                            </tr>
-
-
-                            <tr>
-
-                                <td>
-                                    Anjali Nair
-                                </td>
-
-                                <td>
-                                    TRX-1023
-                                </td>
-
-                                <td>
-                                    Aadhaar
-                                </td>
-
-                                <td>
-                                    Gold Ring
-                                </td>
-
-                                <td>
-                                    17 Sep 2026
-                                </td>
-
-                                <td>
-                                    <span class="badge badge-medium">
-                                        Pending
-                                    </span>
-                                </td>
-
-                                <td>
-                                    <button class="secondary-btn view-transaction" data-transaction="TRX-1023">
-                                        View All
-                                    </button>
-                                </td>
-
-                            </tr>
-
-
-                            <tr>
-
-                                <td>
-                                    Arun Joseph
-                                </td>
-
-                                <td>
-                                    TRX-1022
-                                </td>
-
-                                <td>
-                                    PAN
-                                </td>
-
-                                <td>
-                                    Gold Bracelet
-                                </td>
-
-                                <td>
-                                    16 Sep 2026
-                                </td>
-
-                                <td>
-                                    <span class="badge badge-low">
-                                        Completed
-                                    </span>
-                                </td>
-
-                                <td>
-                                    <button class="secondary-btn view-transaction" data-transaction="TRX-1022">
-                                        View All
-                                    </button>
-                                </td>
-
-                            </tr>
-
+                        <tbody id="recordsTableBody">
+                            <tr><td colspan="7">Loading saved records…</td></tr>
                         </tbody>
 
                     </table>
@@ -288,24 +178,123 @@
     </div>
 
 
+    <script src="../static/js/api.js"></script>
     <script src="../static/js/layout.js"></script>
 
-
     <script>
-
         const modal = document.getElementById("transactionModal");
+        const recordsBody = document.getElementById("recordsTableBody");
+        const recordsStatus = document.getElementById("recordsStatus");
+        const savedRecords = new Map();
 
         function setDetail(id, value) {
             const element = document.getElementById(id);
-            if (element) element.textContent = value || "—";
+            if (element) element.textContent = value === 0 ? "0" : (value || "—");
+        }
+
+        function formatDate(value) {
+            if (!value) return "—";
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+        }
+
+        function recordToView(record) {
+            return {
+                id: record.id,
+                customerName: record.customer_name,
+                mobile: record.mobile,
+                document: record.aadhaar_number ? "Aadhaar" : (record.pan_number ? "PAN" : "—"),
+                // Only show the Aadhaar suffix in the UI; never expose the full number here.
+                documentNumber: record.aadhaar_number ? `•••• ${String(record.aadhaar_number).slice(-4)}` : (record.pan_number || "—"),
+                transactionId: record.transaction_no || `Record #${record.id}`,
+                date: formatDate(record.transaction_date),
+                dateKey: record.transaction_date ? String(record.transaction_date).slice(0, 10) : "",
+                branch: record.outlet_name,
+                status: "Saved",
+                jewellery: record.article_description,
+                grossWeight: record.gross_weight,
+                netWeight: null,
+                purity: record.purity,
+                value: record.final_purchase_value,
+                declarationType: "Basic Declaration",
+                declaration: "Basic declaration record saved. The full declaration text is not stored in the current backend schema.",
+                kyc: "Not stored in the current backend schema",
+                staff: record.staff_name_id,
+                invoice: record.transaction_no
+            };
+        }
+
+        function addCell(row, text) {
+            const cell = document.createElement("td");
+            cell.textContent = text || "—";
+            row.appendChild(cell);
+            return cell;
+        }
+
+        function renderRecords(records) {
+            savedRecords.clear();
+            recordsBody.replaceChildren();
+            if (!records.length) {
+                const row = document.createElement("tr");
+                const cell = addCell(row, "No saved records found. Save a declaration successfully to see it here.");
+                cell.colSpan = 7;
+                recordsBody.appendChild(row);
+                return;
+            }
+
+            records.forEach(record => {
+                const view = recordToView(record);
+                savedRecords.set(String(record.id), view);
+                const row = document.createElement("tr");
+                row.className = "record-row";
+                row.dataset.date = view.dateKey;
+                row.dataset.declaration = "true";
+                row.dataset.status = "saved";
+                addCell(row, view.customerName);
+                addCell(row, view.transactionId);
+                addCell(row, view.document);
+                addCell(row, view.jewellery);
+                addCell(row, view.date);
+                const statusCell = addCell(row, "Saved");
+                statusCell.className = "record-status";
+                const actionCell = document.createElement("td");
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "secondary-btn view-transaction";
+                button.textContent = "View All";
+                button.dataset.recordId = String(record.id);
+                button.addEventListener("click", () => openTransactionModal(String(record.id)));
+                actionCell.appendChild(button);
+                row.appendChild(actionCell);
+                recordsBody.appendChild(row);
+            });
+            searchRecords();
+        }
+
+        async function loadRecords() {
+            recordsStatus.textContent = "Loading saved records…";
+            try {
+                const records = await PallitharaAPI.getDeclarationRecords();
+                if (!Array.isArray(records)) throw new Error("Unexpected response from the records API.");
+                renderRecords(records);
+                recordsStatus.textContent = `${records.length} saved record(s) loaded.`;
+                applyPendingFilter();
+            } catch (error) {
+                console.error("Unable to load saved records:", error);
+                recordsStatus.textContent = `Could not load saved records: ${error.message}. Confirm the backend is running and open this page through Live Server, not file://.`;
+                recordsBody.replaceChildren();
+                const row = document.createElement("tr");
+                const cell = addCell(row, "Unable to load records. Start the FastAPI backend and refresh this page.");
+                cell.colSpan = 7;
+                recordsBody.appendChild(row);
+            }
         }
 
         function openTransactionModal(transactionId) {
-            const data = transactionRecords[transactionId];
+            const data = savedRecords.get(String(transactionId));
             if (!data) return;
-
             setDetail("transactionModalTitle", data.transactionId);
-            setDetail("transactionModalSubtitle", data.customerName + " • " + data.jewellery);
+            setDetail("transactionModalSubtitle", `${data.customerName || "Customer"} • ${data.jewellery || "Article"}`);
             setDetail("detailCustomerName", data.customerName);
             setDetail("detailMobile", data.mobile);
             setDetail("detailDocument", data.document);
@@ -324,7 +313,6 @@
             setDetail("detailKyc", data.kyc);
             setDetail("detailStaff", data.staff);
             setDetail("detailInvoice", data.invoice);
-
             modal.classList.add("is-open");
             modal.setAttribute("aria-hidden", "false");
             document.body.classList.add("modal-open");
@@ -336,99 +324,41 @@
             document.body.classList.remove("modal-open");
         }
 
-        document.querySelectorAll(".view-transaction").forEach(button => {
-            button.addEventListener("click", () => openTransactionModal(button.dataset.transaction));
-        });
-
-        document.querySelectorAll("[data-close-modal]").forEach(element => {
-            element.addEventListener("click", closeTransactionModal);
-        });
-
+        document.querySelectorAll("[data-close-modal]").forEach(element => element.addEventListener("click", closeTransactionModal));
         document.getElementById("closeTransactionModal").addEventListener("click", closeTransactionModal);
         document.getElementById("closeTransactionModalFooter").addEventListener("click", closeTransactionModal);
-
+        document.getElementById("refreshRecordsButton").addEventListener("click", loadRecords);
         document.addEventListener("keydown", event => {
-            if (event.key === "Escape" && modal.classList.contains("is-open")) {
-                closeTransactionModal();
-            }
+            if (event.key === "Escape" && modal.classList.contains("is-open")) closeTransactionModal();
         });
 
         function searchRecords() {
-            const search = document.getElementById("searchCustomer").value.toLowerCase();
-            const rows = document.querySelectorAll("#recordsTable tbody tr");
-            rows.forEach(row => {
-                const text = row.textContent.toLowerCase();
-                row.style.display = text.includes(search) ? "" : "none";
+            const search = document.getElementById("searchCustomer").value.toLowerCase().trim();
+            document.querySelectorAll("#recordsTableBody .record-row").forEach(row => {
+                row.style.display = row.textContent.toLowerCase().includes(search) ? "" : "none";
             });
         }
 
-        document.addEventListener("DOMContentLoaded", () => {
-
+        function applyPendingFilter() {
             const filter = sessionStorage.getItem("recordsFilter");
-
             if (!filter) return;
-
-            // Remove the filter after reading it
             sessionStorage.removeItem("recordsFilter");
-
-            switch (filter) {
-
-                case "total":
-                    filterRecords("all");
-                    break;
-
-                case "today":
-                    filterRecords("today");
-                    break;
-
-                case "declarations":
-                    filterRecords("declarations");
-                    break;
-
-                case "pending":
-                    filterRecords("pending");
-                    break;
-
-            }
-        });
+            if (filter === "total") filterRecords("all");
+            else if (filter === "today") filterRecords("today");
+            else if (filter === "declarations") filterRecords("declarations");
+            else if (filter === "pending") filterRecords("pending");
+        }
 
         function filterRecords(type) {
-
-            const rows = document.querySelectorAll(".record-row");
-
-            rows.forEach(row => {
-
-                if (type === "all") {
-                    row.style.display = "";
-                    return;
-                }
-
-                if (type === "today") {
-                    row.style.display =
-                        row.dataset.date === new Date().toISOString().split("T")[0]
-                            ? ""
-                            : "none";
-                    return;
-                }
-
-                if (type === "declarations") {
-                    row.style.display =
-                        row.dataset.declaration === "true"
-                            ? ""
-                            : "none";
-                    return;
-                }
-
-                if (type === "pending") {
-                    row.style.display =
-                        row.dataset.status === "pending"
-                            ? ""
-                            : "none";
-                }
+            document.querySelectorAll("#recordsTableBody .record-row").forEach(row => {
+                if (type === "all" || type === "declarations") row.style.display = "";
+                else if (type === "today") row.style.display = row.dataset.date === new Date().toISOString().slice(0, 10) ? "" : "none";
+                else if (type === "pending") row.style.display = "none"; // only saved records are returned by this endpoint
             });
+            searchRecords();
         }
 
-
+        document.addEventListener("DOMContentLoaded", loadRecords);
     </script>
 
 </body>

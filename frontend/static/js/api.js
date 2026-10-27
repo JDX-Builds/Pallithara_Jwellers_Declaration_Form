@@ -58,6 +58,11 @@
         return parseResponse(response);
     }
 
+    async function getDeclarationRecords() {
+        const response = await fetch(buildUrl("/documents/"));
+        return parseResponse(response);
+    }
+
     async function getDeclarationRecord(recordId) {
         const response = await fetch(
             buildUrl(`/documents/${encodeURIComponent(recordId)}`)
@@ -113,6 +118,7 @@
         API_BASE_URL,
         scanDocument,
         saveDeclarationRecord,
+        getDeclarationRecords,
         getDeclarationRecord,
         downloadDeclarationPdf
     };

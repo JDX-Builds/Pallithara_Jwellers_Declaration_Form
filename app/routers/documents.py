@@ -55,6 +55,16 @@ def save_declaration_record(
     return record
 
 
+@router.get("/", response_model=list[DeclarationRecordResponse])
+def list_declaration_records(db: Session = Depends(get_db)):
+    """Return saved declaration records newest first for the History page."""
+    return (
+        db.query(DeclarationRecord)
+        .order_by(DeclarationRecord.created_at.desc(), DeclarationRecord.id.desc())
+        .all()
+    )
+
+
 @router.get("/{record_id}", response_model=DeclarationRecordResponse)
 def get_declaration_record(record_id: int, db: Session = Depends(get_db)):
     """Fetch a single saved record by ID — e.g. to re-print a form later."""

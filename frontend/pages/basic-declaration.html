@@ -119,9 +119,45 @@
         }
 
         .button-row {
-            display: flex;
+            display: grid;
+            grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 1.2fr);
+            align-items: stretch;
             gap: 10px;
             margin-top: 18px;
+        }
+
+        .button-row .button {
+            min-width: 0;
+            width: 100%;
+            min-height: 64px;
+            white-space: normal;
+            overflow-wrap: normal;
+        }
+
+        .save-status {
+            grid-column: 1 / -1;
+            display: block;
+            min-width: 0;
+            width: 100%;
+            margin-top: 2px;
+            font-size: 14px;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 420px) {
+            .button-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .button-row #saveDeclarationButton {
+                grid-column: 1 / -1;
+                grid-row: 1;
+            }
+
+            .button-row .save-status {
+                grid-column: 1 / -1;
+            }
         }
 
         .button {
@@ -328,7 +364,7 @@
             }
 
             .document-value {
-                border-bottom: 4px solid #555;
+                border-bottom: 1px solid #777;
             }
 
             .signature-area {
@@ -445,6 +481,10 @@
 
                 <button id="saveDeclarationButton" class="button button-primary" type="button">
                     Save &amp; Print Declaration
+                </button>
+                <button class="button button-secondary no-print" type="button"
+                    onclick="window.location.href='../pages/dashboard.html'">
+                    Back to Dashboard
                 </button>
                 <span id="saveDeclarationStatus" class="save-status" aria-live="polite"></span>
             </div>
@@ -845,10 +885,12 @@
                 status.textContent = "";
 
                 try {
-                    // Save to the backend only when the required original OCR fields exist.
-                    // If they are absent, do not block the user's print workflow.
-                    if (payload.aadhaar_number && payload.raw_ocr_aadhaar_number &&
-                        payload.raw_ocr_customer_name) {
+                    let saveMessage = "";
+                    // Saving requires the full confirmed Aadhaar number. The last four
+                    // digits printed on the declaration are not enough for backend validation.
+                    if (!payload.aadhaar_number) {
+                        saveMessage = "Printed, but NOT saved: full Aadhaar data is unavailable. Re-open the scanned transaction and verify the customer details.";
+                    } else {
                         try {
                             const record = await PallitharaAPI.saveDeclarationRecord(payload);
                             setTransactionData({
@@ -857,13 +899,14 @@
                                 declarationSaved: true,
                                 transactionNo: record.transaction_no || payload.transaction_no || ""
                             });
-                            status.textContent = `Record #${record.id} saved. Opening print dialog...`;
+                            saveMessage = `Record #${record.id} saved successfully. It should now appear in History / Records.`;
                         } catch (saveError) {
-                            // A backend save failure should not prevent printing the document.
-                            console.warn("Backend save skipped/failed; continuing to print:", saveError);
+                            console.error("Declaration save failed:", saveError);
+                            saveMessage = `Printed, but NOT saved: ${saveError.message || "backend save failed"}. Check the backend terminal and required customer data.`;
                         }
                     }
 
+                    status.textContent = saveMessage;
                     window.print();
                 } finally {
                     button.disabled = false;
