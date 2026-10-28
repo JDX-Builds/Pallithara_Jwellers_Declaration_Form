@@ -140,7 +140,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setText("review-customer-name", data.customerName);
         setText("review-mobile", data.mobile);
-        setText("review-document-type", data.documentType);
+        const rawDocumentType = String(data.documentType || "").trim().toLowerCase();
+        const displayDocumentType = rawDocumentType === "aadhaar"
+            ? "Aadhaar"
+            : rawDocumentType === "pan"
+                ? "PAN"
+                : (data.documentType || "—");
+        setText("review-document-type", displayDocumentType);
         setText("review-document-number", data.documentNumber);
         setText("review-jewellery-type", data.jewelleryType);
         setText("review-gross-weight", data.grossWeight, " g");

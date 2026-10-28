@@ -194,8 +194,19 @@
 
         function formatDate(value) {
             if (!value) return "—";
-            const date = new Date(value);
-            return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+            const raw = String(value);
+            // Preserve the backend's calendar date and display day-month-year,
+            // avoiding locale-dependent month-first dates and timezone shifts.
+            const isoMatch = raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);
+            if (isoMatch) return `${isoMatch[3]}-${isoMatch[2]}-${isoMatch[1]}`;
+            const date = new Date(raw);
+            return Number.isNaN(date.getTime())
+                ? raw
+                : date.toLocaleDateString("en-GB", {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric"
+                }).replaceAll("/", "-");
         }
 
         function recordToView(record) {

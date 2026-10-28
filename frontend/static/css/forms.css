@@ -305,3 +305,43 @@
     opacity: .65;
     cursor: wait;
 }
+
+
+/* Separate Aadhaar (required) and PAN (optional) upload cards */
+.identity-upload-grid {
+    align-items: stretch;
+    margin-top: 4px;
+}
+.identity-upload-card {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--pallithara-border);
+    border-radius: 10px;
+    background: #fff;
+}
+.identity-upload-card p {
+    margin: 0 0 8px;
+    color: var(--pallithara-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+.identity-upload-card input[type="file"] {
+    width: 100%;
+    min-width: 0;
+    font-size: 12px;
+}
+.required-label, .optional-label {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    vertical-align: middle;
+}
+.required-label { color: #8f2626; background: #fde8e8; }
+.optional-label { color: #475467; background: #eef2f6; }
+.field-hint { color: var(--pallithara-muted); font-size: 12px; }
+@media (max-width: 700px) {
+    .identity-upload-grid { grid-template-columns: 1fr; }
+}

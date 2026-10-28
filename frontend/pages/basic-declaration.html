@@ -413,7 +413,7 @@
 
             <div class="field">
                 <label for="branch">Branch</label>
-                <input id="branch" type="text">
+                <input id="branch" type="text" readonly placeholder="Set branch name in Settings">
             </div>
 
             <div class="field">
@@ -731,14 +731,32 @@
                 return value;
             }
 
+            function getLocalToday() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, "0");
+                const day = String(now.getDate()).padStart(2, "0");
+                return `${year}-${month}-${day}`;
+            }
+
+            function getConfiguredBranch() {
+                try {
+                    const settings = JSON.parse(localStorage.getItem("pallitharaSettings") || "{}");
+                    return String(settings.branchName || "").trim();
+                } catch (error) {
+                    console.warn("Unable to read branch settings:", error);
+                    return "";
+                }
+            }
+
             function fillFromTransaction() {
 
                 const data = getData();
 
                 const values = {
                     transactionNo: data.transactionNo || data.invoiceNo || "",
-                    date: data.date || data.transactionDate || "",
-                    branch: data.branch || "",
+                    date: data.date || data.transactionDate || getLocalToday(),
+                    branch: getConfiguredBranch() || data.branch || "",
                     customerName: data.customerName || "",
                     mobile: data.mobile || "",
                     pan: data.pan || "",
@@ -841,7 +859,6 @@
 
             fillFromTransaction();
 
-            setInterval(fillFromTransaction, 500);
 
 
             function buildSavePayload() {

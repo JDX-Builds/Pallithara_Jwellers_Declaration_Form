@@ -114,7 +114,10 @@ function setupHeader() {
             "KYC Declaration",
 
         records:
-            "Customers & Records"
+            "Customers & Records",
+
+        settings:
+            "Settings"
 
     };
 

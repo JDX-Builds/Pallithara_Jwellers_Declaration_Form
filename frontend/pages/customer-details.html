@@ -124,12 +124,16 @@
 
                     <div class="form-group">
 
-                        <label>Document Number</label>
+                        <label>Aadhaar Number</label>
 
-                        <input id="documentNumber" name="documentNumber" type="text">
+                        <input id="documentNumber" name="documentNumber" type="text" inputmode="numeric" autocomplete="off">
 
                     </div>
 
+                    <div class="form-group">
+                        <label for="panNumber">PAN Number (optional)</label>
+                        <input id="panNumber" name="panNumber" type="text" autocomplete="off" placeholder="Enter or verify PAN if available">
+                    </div>
 
                     <div class="form-group full-width">
 
@@ -205,45 +209,35 @@
             const typeInput = document.getElementById("documentType");
             const numberInput = document.getElementById("documentNumber");
             const addressInput = document.getElementById("address");
+            const panInput = document.getElementById("panNumber");
             const verifyInput = document.getElementById("verifyDetails");
 
             nameInput.value = data.customerName || "";
             dobInput.value = data.dateOfBirth || "";
-            typeInput.value = data.documentType === "pan"
-                ? "PAN Card"
-                : data.documentType === "aadhaar"
-                    ? "Aadhaar Card"
-                    : data.documentType || "";
-            numberInput.value = data.documentNumber ||
-                data.panNumber ||
-                data.aadhaarNumber || "";
+            typeInput.value = data.panNumber ? "Aadhaar + PAN" : "Aadhaar Card";
+            numberInput.value = data.aadhaarNumber || data.documentNumber || "";
+            panInput.value = data.panNumber || "";
             addressInput.value = data.address || "";
 
             function saveCustomerDetails() {
                 const current = getTransactionData();
-                const documentType = current.documentType ||
-                    (typeInput.value.toLowerCase().includes("pan") ? "pan" : "aadhaar");
-                const documentNumber = numberInput.value.trim();
-
+                const aadhaarNumber = numberInput.value.trim();
+                const panNumber = panInput.value.trim().toUpperCase();
                 setTransactionData({
                     customerName: nameInput.value.trim(),
                     dateOfBirth: dobInput.value,
-                    documentType,
-                    documentNumber,
+                    documentType: panNumber ? "aadhaar+pan" : "aadhaar",
+                    documentNumber: aadhaarNumber,
                     address: addressInput.value.trim(),
-                    panNumber: documentType === "pan"
-                        ? documentNumber
-                        : (current.panNumber || ""),
-                    aadhaarNumber: documentType === "aadhaar"
-                        ? documentNumber
-                        : (current.aadhaarNumber || ""),
-                    aadhaarLast4: documentType === "aadhaar"
-                        ? documentNumber.slice(-4)
-                        : (current.aadhaarLast4 || "")
+                    aadhaarNumber,
+                    aadhaarLast4: aadhaarNumber.slice(-4),
+                    panNumber,
+                    rawOcrAadhaarNumber: current.rawOcrAadhaarNumber || current.aadhaarOcrResult?.aadhaar_number || "",
+                    rawOcrPanNumber: current.rawOcrPanNumber || current.panOcrResult?.pan_number || ""
                 });
             }
 
-            [nameInput, dobInput, numberInput, addressInput].forEach((field) => {
+            [nameInput, dobInput, numberInput, panInput, addressInput].forEach((field) => {
                 field.addEventListener("input", saveCustomerDetails);
                 field.addEventListener("change", saveCustomerDetails);
             });

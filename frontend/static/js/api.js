@@ -10,6 +10,29 @@
         return `${API_BASE_URL.replace(/\/$/, "")}${path}`;
     }
 
+    // FastAPI/Pydantic validation details are often arrays of objects.
+    // Convert them into readable field-specific messages instead of "[object Object]".
+    function formatApiError(detail) {
+        if (Array.isArray(detail)) {
+            return detail.map((item) => {
+                if (item && typeof item === "object") {
+                    const location = Array.isArray(item.loc)
+                        ? item.loc.filter(part => part !== "body").join(" → ")
+                        : "";
+                    const message = item.msg || item.message || JSON.stringify(item);
+                    return location ? `${location}: ${message}` : message;
+                }
+                return String(item);
+            }).join("; ");
+        }
+
+        if (detail && typeof detail === "object") {
+            return detail.msg || detail.message || JSON.stringify(detail);
+        }
+
+        return detail == null ? "" : String(detail);
+    }
+
     async function parseResponse(response) {
         const text = await response.text();
         let body = {};
@@ -23,7 +46,7 @@
         }
 
         if (!response.ok) {
-            const message = body.detail || `Request failed (${response.status})`;
+            const message = formatApiError(body.detail) || `Request failed (${response.status})`;
             const error = new Error(message);
             error.status = response.status;
             error.body = body;
