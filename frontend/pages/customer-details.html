@@ -15,6 +15,7 @@
 
     <link rel="stylesheet" href="../static/css/forms.css">
 
+<style>.required-mark{color:#c62828;font-weight:700;margin-left:2px}.required-mark[aria-hidden="true"]{user-select:none}</style>
 </head>
 
 
@@ -97,9 +98,9 @@
 
                     <div class="form-group">
 
-                        <label>Full Name</label>
+                        <label>Full Name <span class="required-mark" aria-hidden="true">*</span></label>
 
-                        <input id="customerName" name="customerName" type="text">
+                        <input id="customerName" name="customerName" type="text" required>
 
                     </div>
 
@@ -124,9 +125,9 @@
 
                     <div class="form-group">
 
-                        <label>Aadhaar Number</label>
+                        <label>Aadhaar Number <span class="required-mark" aria-hidden="true">*</span></label>
 
-                        <input id="documentNumber" name="documentNumber" type="text" inputmode="numeric" autocomplete="off">
+                        <input id="documentNumber" name="documentNumber" type="text" inputmode="numeric" autocomplete="off" required>
 
                     </div>
 
@@ -243,13 +244,22 @@
             });
 
             window.continueToJewellery = function () {
+                const requiredFields = [nameInput, numberInput];
+                const invalidField = requiredFields.find(field => !field.value.trim());
+                if (invalidField) {
+                    invalidField.setCustomValidity("This field is required.");
+                    invalidField.reportValidity();
+                    invalidField.addEventListener("input", () => invalidField.setCustomValidity(""), { once: true });
+                    invalidField.focus();
+                    return;
+                }
                 if (!verifyInput.checked) {
                     alert("Please verify the customer details before continuing.");
                     return;
                 }
 
                 saveCustomerDetails();
-                window.location.href = "jewellery-details.html";
+                window.location.href = "review.html";
             };
         });
     </script>

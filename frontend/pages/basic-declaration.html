@@ -385,6 +385,7 @@
         }
     </style>
 
+<style>.required-mark{color:#c62828;font-weight:700;margin-left:2px}.required-mark[aria-hidden="true"]{user-select:none}</style>
 </head>
 
 <body>
@@ -402,28 +403,28 @@
             <h2>Enter Declaration Details</h2>
 
             <div class="field">
-                <label for="transactionNo">Transaction No.</label>
-                <input id="transactionNo" type="text">
+                <label for="transactionNo">Transaction No. <span class="required-mark" aria-hidden="true">*</span></label>
+                <input id="transactionNo" type="text" required>
             </div>
 
             <div class="field">
-                <label for="date">Date</label>
-                <input id="date" type="date">
+                <label for="date">Date <span class="required-mark" aria-hidden="true">*</span></label>
+                <input id="date" type="date" required>
             </div>
 
             <div class="field">
-                <label for="branch">Branch</label>
-                <input id="branch" type="text" readonly placeholder="Set branch name in Settings">
+                <label for="branch">Branch <span class="required-mark" aria-hidden="true">*</span></label>
+                <input id="branch" type="text" required>
             </div>
 
             <div class="field">
-                <label for="customerName">Customer Name</label>
-                <input id="customerName" type="text">
+                <label for="customerName">Customer Name <span class="required-mark" aria-hidden="true">*</span></label>
+                <input id="customerName" type="text" required>
             </div>
 
             <div class="field">
-                <label for="mobile">Mobile</label>
-                <input id="mobile" type="text">
+                <label for="mobile">Mobile <span class="required-mark" aria-hidden="true">*</span></label>
+                <input id="mobile" type="text" required>
             </div>
 
             <div class="two-fields">
@@ -434,8 +435,8 @@
                 </div>
 
                 <div class="field">
-                    <label for="aadhaarLast4">Aadhaar / ID (Last 4 digits)</label>
-                    <input id="aadhaarLast4" type="text" maxlength="4">
+                    <label for="aadhaarLast4">Aadhaar / ID (Last 4 digits) <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input id="aadhaarLast4" type="text" maxlength="4" required>
                 </div>
 
             </div>
@@ -448,25 +449,25 @@
             <div class="two-fields">
 
                 <div class="field">
-                    <label for="grossWeight">Gross Weight</label>
-                    <input id="grossWeight" type="text">
+                    <label for="grossWeight">Gross Weight <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input id="grossWeight" type="text" required>
                 </div>
 
                 <div class="field">
-                    <label for="purity">Purity</label>
-                    <input id="purity" type="text">
+                    <label for="purity">Purity <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input id="purity" type="text" required>
                 </div>
 
             </div>
 
             <div class="field">
-                <label for="finalPurchaseValue">Final Purchase Value</label>
-                <input id="finalPurchaseValue" type="text">
+                <label for="finalPurchaseValue">Final Purchase Value <span class="required-mark" aria-hidden="true">*</span></label>
+                <input id="finalPurchaseValue" type="text" required>
             </div>
 
             <div class="field">
-                <label for="staffNameId">Staff Name / ID</label>
-                <input id="staffNameId" type="text">
+                <label for="staffNameId">Staff Name / ID <span class="required-mark" aria-hidden="true">*</span></label>
+                <input id="staffNameId" type="text" required>
             </div>
 
             <div class="field">
@@ -731,43 +732,21 @@
                 return value;
             }
 
-            function getLocalToday() {
-                const now = new Date();
-                const year = now.getFullYear();
-                const month = String(now.getMonth() + 1).padStart(2, "0");
-                const day = String(now.getDate()).padStart(2, "0");
-                return `${year}-${month}-${day}`;
-            }
-
-            function getConfiguredBranch() {
-                try {
-                    const settings = JSON.parse(localStorage.getItem("pallitharaSettings") || "{}");
-                    return String(settings.branchName || "").trim();
-                } catch (error) {
-                    console.warn("Unable to read branch settings:", error);
-                    return "";
-                }
-            }
-
             function fillFromTransaction() {
 
                 const data = getData();
 
                 const values = {
                     transactionNo: data.transactionNo || data.invoiceNo || "",
-                    date: data.date || data.transactionDate || getLocalToday(),
-                    branch: getConfiguredBranch() || data.branch || "",
+                    date: data.date || data.transactionDate || "",
+                    branch: data.branch || "",
                     customerName: data.customerName || "",
                     mobile: data.mobile || "",
-                    pan: data.pan || "",
-                    aadhaarLast4: data.aadhaarLast4 ||
-                        (
-                            String(data.documentType || "")
-                                .toLowerCase()
-                                .includes("aadhaar")
-                                ? String(data.documentNumber || "").slice(-4)
-                                : ""
-                        ),
+                    pan: data.panNumber || data.pan || (data.ocrResult && data.ocrResult.pan_number) || "",
+                    aadhaarLast4: data.aadhaarLast4 || String(data.aadhaarNumber || "").replace(/\D/g, "").slice(-4) ||
+                        (String(data.documentType || "").toLowerCase().includes("aadhaar")
+                            ? String(data.documentNumber || "").replace(/\D/g, "").slice(-4)
+                            : ""),
                     articleDescription: data.articleDescription || "",
                     grossWeight: data.grossWeight || "",
                     purity: data.purity || "",
@@ -821,6 +800,19 @@
                 }
             }
 
+            function setCurrentDeclarationDate() {
+                const dateInput = document.getElementById("date");
+
+                if (!dateInput || dateInput.value) return;
+
+                const today = new Date();
+                const year = today.getFullYear();
+                const month = String(today.getMonth() + 1).padStart(2, "0");
+                const day = String(today.getDate()).padStart(2, "0");
+
+                dateInput.value = `${year}-${month}-${day}`;
+            }
+
             function saveState() {
 
                 if (typeof setTransactionData !== "function") return;
@@ -853,12 +845,10 @@
                 field.addEventListener("change", updatePreview);
             });
 
-            window.addEventListener("pallitharaTransactionUpdated", () => {
-                fillFromTransaction();
-            });
-
+            // Populate once on entry. Do not refill on every transaction-state
+            // update: that would restore a field immediately after the user clears it.
             fillFromTransaction();
-
+            setCurrentDeclarationDate();
 
 
             function buildSavePayload() {
@@ -889,6 +879,19 @@
             }
 
             async function saveAndPrintDeclaration() {
+                const requiredIds = ["transactionNo", "date", "branch", "customerName", "mobile", "grossWeight", "aadhaarLast4", "purity", "finalPurchaseValue", "staffNameId"];
+                for (const id of requiredIds) {
+                    const field = document.getElementById(id);
+                    if (!field || !field.value.trim()) {
+                        if (field) {
+                            field.setCustomValidity("This field is required.");
+                            field.reportValidity();
+                            field.addEventListener("input", () => field.setCustomValidity(""), { once: true });
+                            field.focus();
+                        }
+                        return;
+                    }
+                }
                 const button = document.getElementById("saveDeclarationButton");
                 const status = document.getElementById("saveDeclarationStatus");
                 const payload = buildSavePayload();

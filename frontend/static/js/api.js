@@ -69,6 +69,25 @@
         return parseResponse(response);
     }
 
+    // Async OCR task APIs (requires backend endpoints documented in the handoff report).
+    async function startDocumentScan(file, documentType) {
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("document_type", documentType);
+        const response = await fetch(buildUrl("/documents/scan/start"), {
+            method: "POST",
+            body: formData
+        });
+        return parseResponse(response);
+    }
+
+    async function getDocumentScanStatus(taskId) {
+        const response = await fetch(buildUrl(
+            `/documents/scan/status/${encodeURIComponent(taskId)}`
+        ));
+        return parseResponse(response);
+    }
+
     async function saveDeclarationRecord(payload) {
         const response = await fetch(buildUrl("/documents/"), {
             method: "POST",
@@ -140,6 +159,8 @@
     window.PallitharaAPI = {
         API_BASE_URL,
         scanDocument,
+        startDocumentScan,
+        getDocumentScanStatus,
         saveDeclarationRecord,
         getDeclarationRecords,
         getDeclarationRecord,

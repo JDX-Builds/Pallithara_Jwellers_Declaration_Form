@@ -19,7 +19,7 @@
 
         <div class="page-title">
             <h1>Basic Declaration</h1>
-            <p>Scan the customer's Aadhaar (mandatory) and PAN (optional), then verify the extracted information before preparing the declaration.</p>
+            <p>Upload Aadhaar (required) and PAN (optional). Both documents are scanned and their results are combined for verification.</p>
         </div>
 
         <div class="form-progress">
@@ -39,24 +39,22 @@
             <div class="card">
                 <div class="card-header">
                     <div>
-                        <h2>Identity Documents</h2>
-                        <p>Aadhaar is mandatory. You can also upload the PAN card if the customer has one. Each document is scanned separately and the results are combined.</p>
+                        <h2>Identity Document</h2>
+                        <p>Choose one document and upload it. The backend OCR service will extract the customer details.</p>
                     </div>
                     <span id="scanStatus" class="verified-badge" style="display:none;"></span>
                 </div>
 
-                <div class="form-grid identity-upload-grid">
-                    <div class="form-group identity-upload-card">
-                        <label for="aadhaarFile">Aadhaar document <span class="required-label">Required</span></label>
-                        <p>Upload Aadhaar to verify identity and retain the full OCR result.</p>
-                        <input id="aadhaarFile" type="file" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf" required>
-                        <small id="aadhaarScanStatus" class="field-hint">Not scanned yet</small>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="aadhaarFile">Aadhaar document <strong>(required)</strong></label>
+                        <input id="aadhaarFile" type="file" accept=".png,.jpg,.jpeg,.pdf" required>
+                        <small>Upload the customer's Aadhaar card.</small>
                     </div>
-                    <div class="form-group identity-upload-card">
-                        <label for="panFile">PAN card <span class="optional-label">Optional</span></label>
-                        <p>Upload PAN if the customer has one.</p>
-                        <input id="panFile" type="file" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf">
-                        <small id="panScanStatus" class="field-hint">Not provided</small>
+                    <div class="form-group">
+                        <label for="panFile">PAN card <strong>(optional)</strong></label>
+                        <input id="panFile" type="file" accept=".png,.jpg,.jpeg,.pdf">
+                        <small>If provided, PAN will be scanned along with Aadhaar.</small>
                     </div>
                 </div>
 
@@ -104,9 +102,8 @@
         const aadhaarFileInput = document.getElementById("aadhaarFile");
         const panFileInput = document.getElementById("panFile");
         const scanButton = document.getElementById("scanButton");
+        const scanStatus = document.getElementById("scanStatus");
         const scanError = document.getElementById("scanError");
-        const aadhaarScanStatus = document.getElementById("aadhaarScanStatus");
-        const panScanStatus = document.getElementById("panScanStatus");
         const customerNameInput = document.getElementById("customerName");
         const mobileInput = document.getElementById("phone");
 
@@ -125,69 +122,52 @@
             const aadhaarFile = aadhaarFileInput.files[0];
             const panFile = panFileInput.files[0];
             if (!aadhaarFile) {
-                showError("Aadhaar is mandatory. Upload the customer's Aadhaar document to continue.");
-                aadhaarFileInput.focus();
+                showError("Aadhaar is required. Upload the customer's Aadhaar document to continue.");
                 return;
             }
 
             scanButton.disabled = true;
-            scanButton.textContent = panFile ? "Scanning Aadhaar and PAN…" : "Scanning Aadhaar…";
-            aadhaarScanStatus.textContent = "Scanning…";
-            panScanStatus.textContent = panFile ? "Waiting to scan…" : "Not provided";
-
+            scanButton.textContent = "Starting OCR…";
             try {
-                // Aadhaar is always scanned first and is the required identity document.
-                const aadhaarResult = await PallitharaAPI.scanDocument(aadhaarFile, "aadhaar");
-                let panResult = null;
-                if (panFile) {
-                    panScanStatus.textContent = "Scanning…";
-                    panResult = await PallitharaAPI.scanDocument(panFile, "pan");
-                }
+                // Start server-side OCR tasks and continue to Jewellery without waiting for extraction.
+                const aadhaarTask = await PallitharaAPI.startDocumentScan(aadhaarFile, "aadhaar");
+                let panTask = null;
+                if (panFile) panTask = await PallitharaAPI.startDocumentScan(panFile, "pan");
 
-                const aadhaarNumber = aadhaarResult.aadhaar_number || "";
-                const panNumber = panResult?.pan_number || "";
-                const customerName = aadhaarResult.customer_name || panResult?.customer_name || customerNameInput.value.trim();
-                const confidenceScores = {
-                    ...(aadhaarResult.confidence_scores || {}),
-                    ...(panResult?.confidence_scores || {})
-                };
-
+                const previous = getTransactionData();
                 setTransactionData({
-                    customerName,
+                    customerName: customerNameInput.value.trim() || previous.customerName || "",
                     mobile: mobileInput.value.trim(),
-                    documentType: panResult ? "aadhaar+pan" : "aadhaar",
-                    documentNumber: aadhaarNumber,
-                    aadhaarNumber,
-                    aadhaarLast4: aadhaarNumber.slice(-4),
-                    panNumber,
-                    rawOcrCustomerName: aadhaarResult.customer_name || panResult?.customer_name || "",
-                    rawOcrAadhaarNumber: aadhaarNumber,
-                    rawOcrPanNumber: panNumber,
-                    confidenceScores,
-                    ocrResult: { ...aadhaarResult, ...(panResult || {}), aadhaar_number: aadhaarNumber, pan_number: panNumber, aadhaar_ocr_result: aadhaarResult, pan_ocr_result: panResult },
-                    aadhaarOcrResult: aadhaarResult,
-                    panOcrResult: panResult,
-                    ocrDocumentType: panResult ? "aadhaar+pan" : "aadhaar",
+                    documentType: panFile ? "aadhaar+pan" : "aadhaar",
                     declarationType: "basic",
-                    scanCompleted: true
+                    scanCompleted: false,
+                    ocr: {
+                        aadhaarTaskId: aadhaarTask.task_id,
+                        aadhaarStatus: "processing",
+                        aadhaarResult: null,
+                        panTaskId: panTask?.task_id || null,
+                        panStatus: panTask ? "processing" : "not_provided",
+                        panResult: null
+                    }
                 });
-
-                aadhaarScanStatus.textContent = "✓ Aadhaar scanned";
-                panScanStatus.textContent = panFile ? "✓ PAN scanned" : "PAN not provided (optional)";
-                window.location.href = "customer-details.html";
+                scanStatus.textContent = "OCR is processing in the background. Continue entering jewellery details.";
+                scanStatus.style.display = "inline-flex";
+                window.location.href = "jewellery-details.html";
             } catch (error) {
-                console.error("Identity document scan failed:", error);
-                showError(error.message || "Unable to scan the identity document. Check the file and backend connection.");
-                aadhaarScanStatus.textContent = "Scan failed";
-                if (panFile) panScanStatus.textContent = "Scan failed or not completed";
+                console.error("Unable to start OCR task:", error);
+                showError(error.message || "Unable to start document scanning. Please try again.");
                 scanButton.disabled = false;
                 scanButton.textContent = "Scan & Continue →";
             }
         });
 
         const existing = getTransactionData();
-        if (existing.customerName) customerNameInput.value = existing.customerName;
-        if (existing.mobile) mobileInput.value = existing.mobile;
+        if (existing.customerName) {
+            customerNameInput.value = existing.customerName;
+        }
+        if (existing.mobile) {
+            mobileInput.value = existing.mobile;
+        }
     });
 </script>
 

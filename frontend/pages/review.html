@@ -42,8 +42,12 @@
                         <strong id="review-document-type">—</strong>
                     </div>
                     <div>
-                        <span>Document Number</span>
+                        <span>Aadhaar (last 4 digits)</span>
                         <strong id="review-document-number">—</strong>
+                    </div>
+                    <div>
+                        <span>PAN</span>
+                        <strong id="review-pan-number">—</strong>
                     </div>
                 </div>
             </div>
@@ -140,14 +144,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setText("review-customer-name", data.customerName);
         setText("review-mobile", data.mobile);
-        const rawDocumentType = String(data.documentType || "").trim().toLowerCase();
-        const displayDocumentType = rawDocumentType === "aadhaar"
-            ? "Aadhaar"
-            : rawDocumentType === "pan"
-                ? "PAN"
-                : (data.documentType || "—");
-        setText("review-document-type", displayDocumentType);
-        setText("review-document-number", data.documentNumber);
+        setText("review-document-type", data.panNumber ? "Aadhaar + PAN" : "Aadhaar");
+        const aadhaar = String(data.aadhaarNumber || data.documentNumber || "").replace(/\s/g, "");
+        setText("review-document-number", aadhaar ? aadhaar.slice(-4).padStart(4, "•") : "");
+        setText("review-pan-number", data.panNumber || "");
         setText("review-jewellery-type", data.jewelleryType);
         setText("review-gross-weight", data.grossWeight, " g");
         setText("review-net-weight", data.netWeight, " g");
