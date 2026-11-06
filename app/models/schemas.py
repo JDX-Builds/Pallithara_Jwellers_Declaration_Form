@@ -23,6 +23,18 @@ class OCRExtractionResult(BaseModel):
     aadhaar_number: Optional[str] = None
     confidence_scores: dict = {}
 
+class ScanTaskStart(BaseModel):
+    task_id: str
+    status: str
+    document_type: str
+
+
+class ScanTaskStatus(BaseModel):
+    task_id: str
+    status: str                                  # processing | completed | failed
+    document_type: str
+    result: Optional[OCRExtractionResult] = None  # only when completed
+    error: Optional[str] = None                   # only when failed
 
 class DeclarationRecordCreate(BaseModel):
     """

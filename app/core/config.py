@@ -10,7 +10,11 @@ class Settings(BaseSettings):
     smtp_username: str
     smtp_password: str
     report_frequency: str = "weekly"
-
+        # Background scan tasks
+    ocr_workers: int = 1                 # parallel OCR jobs per API process
+    scan_max_active_tasks: int = 10      # reject new scans (503) beyond this
+    scan_task_ttl_minutes: int = 30      # results + task rows deleted after this
+    scan_task_timeout_seconds: int = 180 # a "processing" task older than this is failed
     class Config:
         env_file = ".env"
 

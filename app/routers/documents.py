@@ -4,9 +4,16 @@ from fastapi import APIRouter, UploadFile, File, Form, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.models.db import get_db
-from app.models.schemas import OCRExtractionResult, DeclarationRecordCreate, DeclarationRecordResponse
+from app.models.schemas import (
+    OCRExtractionResult,
+    DeclarationRecordCreate,
+    DeclarationRecordResponse,
+    ScanTaskStart,
+    ScanTaskStatus,
+)
 from app.models.orm_models import DeclarationRecord
 from app.services.document_service import process_scanned_document, create_declaration_record
+from app.services.task_service import create_scan_task, get_scan_task, ScanQueueFullError
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -20,15 +27,8 @@ def _is_decodable_image(data: bytes) -> bool:
     return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR) is not None
 
 
-@router.post("/scan", response_model=OCRExtractionResult)
-async def scan_document(
-    file: UploadFile = File(...),
-    document_type: str = Form(...)   # "aadhaar" or "pan"
-):
-    """
-    Called once per document upload — Aadhaar and PAN are scanned separately.
-    Returns extracted fields for the employee to review before final save.
-    """
+async def _read_and_validate_upload(file: UploadFile, document_type: str) -> bytes:
+    """Shared by /scan and /scan/start so both validate uploads identically."""
     if document_type not in ("aadhaar", "pan"):
         raise HTTPException(status_code=400, detail="document_type must be 'aadhaar' or 'pan'")
 
@@ -37,9 +37,56 @@ async def scan_document(
         raise HTTPException(status_code=413, detail="File too large (max 10 MB)")
     if not _is_decodable_image(image_bytes):
         raise HTTPException(status_code=400, detail="file must be an image")
+    return image_bytes
 
-    result = process_scanned_document(image_bytes, document_type)
-    return result
+
+@router.post("/scan", response_model=OCRExtractionResult)
+async def scan_document(
+    file: UploadFile = File(...),
+    document_type: str = Form(...)   # "aadhaar" or "pan"
+):
+    """
+    Synchronous scan (unchanged contract): waits for OCR and returns the result.
+    """
+    image_bytes = await _read_and_validate_upload(file, document_type)
+    return process_scanned_document(image_bytes, document_type)
+
+
+@router.post("/scan/start", response_model=ScanTaskStart, status_code=202)
+async def start_scan(
+    file: UploadFile = File(...),
+    document_type: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    """
+    Starts OCR in the background and returns immediately with a task id.
+    No extracted data is returned here - poll /scan/status/{task_id}.
+    """
+    image_bytes = await _read_and_validate_upload(file, document_type)
+    try:
+        task = create_scan_task(db, document_type, image_bytes)
+    except ScanQueueFullError:
+        raise HTTPException(status_code=503, detail="Scanner is busy, please try again in a moment")
+    return ScanTaskStart(task_id=task.task_id, status=task.status, document_type=task.document_type)
+
+
+@router.get(
+    "/scan/status/{task_id}",
+    response_model=ScanTaskStatus,
+    response_model_exclude_none=True,
+)
+def scan_status(task_id: str, db: Session = Depends(get_db)):
+    """Poll a background scan. 404 if the task id is unknown or expired."""
+    task = get_scan_task(db, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found or expired")
+    return ScanTaskStatus(
+        task_id=task.task_id,
+        status=task.status,
+        document_type=task.document_type,
+        result=task.result if task.status == "completed" else None,
+        error=task.error if task.status == "failed" else None,
+    )
 
 
 @router.post("/", response_model=DeclarationRecordResponse)
@@ -53,16 +100,6 @@ def save_declaration_record(
     """
     record = create_declaration_record(db, data)
     return record
-
-
-@router.get("/", response_model=list[DeclarationRecordResponse])
-def list_declaration_records(db: Session = Depends(get_db)):
-    """Return saved declaration records newest first for the History page."""
-    return (
-        db.query(DeclarationRecord)
-        .order_by(DeclarationRecord.created_at.desc(), DeclarationRecord.id.desc())
-        .all()
-    )
 
 
 @router.get("/{record_id}", response_model=DeclarationRecordResponse)
