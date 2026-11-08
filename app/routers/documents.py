@@ -72,3 +72,12 @@ def get_declaration_record(record_id: int, db: Session = Depends(get_db)):
     if not record:
         raise HTTPException(status_code=404, detail="Record not found")
     return record
+
+@router.get("/", response_model=list[DeclarationRecordResponse])
+def list_declaration_records(db: Session = Depends(get_db)):
+    """All saved records, newest first (feeds the Records / History page)."""
+    return (
+        db.query(DeclarationRecord)
+        .order_by(DeclarationRecord.created_at.desc(), DeclarationRecord.id.desc())
+        .all()
+    )

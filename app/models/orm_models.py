@@ -40,3 +40,19 @@ class DeclarationRecord(Base):
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+class ScanTask(Base):
+    """
+    Background OCR task. Shared via the database so any API worker can answer
+    status calls. Uploaded image bytes are NEVER stored - only the OCR result,
+    which is deleted once expires_at passes.
+    """
+    __tablename__ = "scan_tasks"
+
+    task_id = Column(String, primary_key=True)           # opaque, unguessable
+    document_type = Column(String, nullable=False)       # "aadhaar" | "pan"
+    status = Column(String, nullable=False, index=True)  # processing | completed | failed
+    result = Column(JSON, nullable=True)                 # OCRExtractionResult fields (sensitive)
+    error = Column(String, nullable=True)                # sanitized, user-readable
+    created_at = Column(DateTime, nullable=False)        # naive UTC
+    expires_at = Column(DateTime, nullable=False, index=True)
