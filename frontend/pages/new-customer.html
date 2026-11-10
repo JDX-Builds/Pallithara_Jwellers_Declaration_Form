@@ -23,11 +23,11 @@
         </div>
 
         <div class="form-progress">
-            <div class="progress-step active"><span>1</span>Scan</div>
+            <div class="progress-step active"><span>1</span>Customer</div>
             <div class="progress-line"></div>
-            <div class="progress-step"><span>2</span>Verify</div>
+            <div class="progress-step"><span>2</span>Jewellery</div>
             <div class="progress-line"></div>
-            <div class="progress-step"><span>3</span>Jewellery</div>
+            <div class="progress-step"><span>3</span>Verify</div>
             <div class="progress-line"></div>
             <div class="progress-step"><span>4</span>Review</div>
             <div class="progress-line"></div>
@@ -48,12 +48,12 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="aadhaarFile">Aadhaar document <strong>(required)</strong></label>
-                        <input id="aadhaarFile" type="file" accept=".png,.jpg,.jpeg,.pdf" required>
+                        <input id="aadhaarFile" type="file" accept=".png,.jpg,.jpeg" required>
                         <small>Upload the customer's Aadhaar card.</small>
                     </div>
                     <div class="form-group">
                         <label for="panFile">PAN card <strong>(optional)</strong></label>
-                        <input id="panFile" type="file" accept=".png,.jpg,.jpeg,.pdf">
+                        <input id="panFile" type="file" accept=".png,.jpg,.jpeg">
                         <small>If provided, PAN will be scanned along with Aadhaar.</small>
                     </div>
                 </div>
@@ -131,8 +131,19 @@
             try {
                 // Start server-side OCR tasks and continue to Jewellery without waiting for extraction.
                 const aadhaarTask = await PallitharaAPI.startDocumentScan(aadhaarFile, "aadhaar");
+                if (!aadhaarTask?.task_id) throw new Error("The backend did not return an Aadhaar OCR task ID.");
+
                 let panTask = null;
-                if (panFile) panTask = await PallitharaAPI.startDocumentScan(panFile, "pan");
+                let panStartError = "";
+                if (panFile) {
+                    try {
+                        panTask = await PallitharaAPI.startDocumentScan(panFile, "pan");
+                        if (!panTask?.task_id) throw new Error("The backend did not return a PAN OCR task ID.");
+                    } catch (error) {
+                        panStartError = error.message || "PAN OCR could not be started";
+                        console.warn("Optional PAN OCR could not be started:", error);
+                    }
+                }
 
                 const previous = getTransactionData();
                 setTransactionData({
@@ -146,11 +157,14 @@
                         aadhaarStatus: "processing",
                         aadhaarResult: null,
                         panTaskId: panTask?.task_id || null,
-                        panStatus: panTask ? "processing" : "not_provided",
-                        panResult: null
+                        panStatus: panTask ? "processing" : (panFile ? "failed" : "not_provided"),
+                        panResult: null,
+                        panError: panStartError
                     }
                 });
-                scanStatus.textContent = "OCR is processing in the background. Continue entering jewellery details.";
+                scanStatus.textContent = panStartError
+                    ? `Aadhaar OCR started. PAN scan could not start: ${panStartError}`
+                    : "OCR is processing in the background. Continue entering jewellery details.";
                 scanStatus.style.display = "inline-flex";
                 window.location.href = "jewellery-details.html";
             } catch (error) {

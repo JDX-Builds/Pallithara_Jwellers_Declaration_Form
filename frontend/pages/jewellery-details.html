@@ -51,16 +51,16 @@
 
                 <div class="progress-line active"></div>
 
-                <div class="progress-step completed">
-                    <span>✓</span>
-                    Verify
+                <div class="progress-step active">
+                    <span>2</span>
+                    Jewellery
                 </div>
 
-                <div class="progress-line active"></div>
+                <div class="progress-line"></div>
 
-                <div class="progress-step active">
+                <div class="progress-step">
                     <span>3</span>
-                    Jewellery
+                    Verify
                 </div>
 
                 <div class="progress-line"></div>
@@ -228,12 +228,12 @@
 
                 <div class="form-actions">
 
-                    <a href="customer-details.html" class="secondary-btn">
+                    <a href="new-customer.html" class="secondary-btn">
                         ← Back
                     </a>
 
                     <button type="submit" class="primary-btn">
-                        Review Transaction →
+                        Verify Customer →
                     </button>
 
                 </div>
@@ -251,6 +251,7 @@
 
     </script>
 
+<script src="../static/js/api.js"></script>
 <script src="../static/js/transaction-state.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
@@ -287,7 +288,8 @@ document.addEventListener("DOMContentLoaded", () => {
         window.location.href = "customer-details.html";
     });
 
-    // Poll OCR task status while the staff member fills in jewellery details.
+    // OCR tasks are processed by the backend. Polling here only checks their
+    // status; it never blocks jewellery entry or the form submission.
     function notifyOcr(message) {
         let toast = document.getElementById("ocrStatusToast");
         if (!toast) {
@@ -300,38 +302,18 @@ document.addEventListener("DOMContentLoaded", () => {
         toast.textContent = message;
     }
 
-    async function pollOcrTask(taskId, kind) {
-        if (!taskId || !window.PallitharaAPI?.getDocumentScanStatus) return;
-        try {
-            const status = await PallitharaAPI.getDocumentScanStatus(taskId);
-            const latest = getTransactionData();
-            const ocr = { ...(latest.ocr || {}) };
-            const stateKey = `${kind}Status`;
-            const resultKey = `${kind}Result`;
-            ocr[stateKey] = status.status;
-            if (status.status === "completed") {
-                ocr[resultKey] = status.result || status.data || {};
-                setTransactionData({ ocr, scanCompleted: kind === "aadhaar" ? true : latest.scanCompleted });
-                notifyOcr(`${kind === "aadhaar" ? "Aadhaar" : "PAN"} OCR completed. Details are ready for verification.`);
-                return;
-            }
-            if (status.status === "failed") {
-                setTransactionData({ ocr });
-                notifyOcr(`${kind === "aadhaar" ? "Aadhaar" : "PAN"} OCR failed. Please retry from the Customer step.`);
-                return;
-            }
-            setTransactionData({ ocr });
-            notifyOcr(`${kind === "aadhaar" ? "Aadhaar" : "PAN"} OCR is processing…`);
-            window.setTimeout(() => pollOcrTask(taskId, kind), 2000);
-        } catch (error) {
-            console.error(`OCR status polling failed (${kind}):`, error);
-            notifyOcr("Could not check OCR status. Check the backend connection.");
-        }
-    }
-
     const currentOcr = getTransactionData().ocr || {};
-    pollOcrTask(currentOcr.aadhaarTaskId, "aadhaar");
-    if (currentOcr.panTaskId) pollOcrTask(currentOcr.panTaskId, "pan");
+    const startPolling = (taskId, kind, existingStatus) => {
+        if (!taskId || ["completed", "failed"].includes(existingStatus)) return;
+        pollOcrTaskUntilFinished(taskId, kind, (status, _result, error) => {
+            const label = kind === "aadhaar" ? "Aadhaar" : "PAN";
+            if (status === "completed") notifyOcr(`${label} scanning completed. Details are ready for verification.`);
+            else if (status === "failed") notifyOcr(`${label} scanning failed. ${error || "Please retry from Customer."}`);
+            else notifyOcr(`${label} scanning is processing in the background…`);
+        });
+    };
+    startPolling(currentOcr.aadhaarTaskId, "aadhaar", currentOcr.aadhaarStatus);
+    startPolling(currentOcr.panTaskId, "pan", currentOcr.panStatus);
 });
 </script>
 

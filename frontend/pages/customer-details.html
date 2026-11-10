@@ -36,7 +36,7 @@
                 <h1>Verify Customer Details</h1>
 
                 <p>
-                    Review the information extracted from the identity document.
+                    Review and confirm the information extracted while jewellery details were being entered.
                 </p>
 
             </div>
@@ -51,16 +51,16 @@
 
                 <div class="progress-line active"></div>
 
-                <div class="progress-step active">
-                    <span>2</span>
-                    Verify
+                <div class="progress-step completed">
+                    <span>✓</span>
+                    Jewellery
                 </div>
 
-                <div class="progress-line"></div>
+                <div class="progress-line active"></div>
 
-                <div class="progress-step">
+                <div class="progress-step active">
                     <span>3</span>
-                    Jewellery
+                    Verify
                 </div>
 
                 <div class="progress-line"></div>
@@ -182,7 +182,7 @@
 
             <div class="form-actions">
 
-                <a href="new-customer.html" class="secondary-btn">
+                <a href="jewellery-details.html" class="secondary-btn">
                     ← Back
                 </a>
 
@@ -213,12 +213,51 @@
             const panInput = document.getElementById("panNumber");
             const verifyInput = document.getElementById("verifyDetails");
 
-            nameInput.value = data.customerName || "";
+            const ocr = data.ocr || {};
+            const aadhaarResult = ocr.aadhaarResult || data.aadhaarOcrResult || {};
+            const panResult = ocr.panResult || data.panOcrResult || {};
+            const rawAadhaar = aadhaarResult.aadhaar_number || "";
+            const rawPan = panResult.pan_number || "";
+            const rawName = aadhaarResult.customer_name || panResult.customer_name || "";
+
+            nameInput.value = data.customerName || rawName;
             dobInput.value = data.dateOfBirth || "";
-            typeInput.value = data.panNumber ? "Aadhaar + PAN" : "Aadhaar Card";
-            numberInput.value = data.aadhaarNumber || data.documentNumber || "";
-            panInput.value = data.panNumber || "";
+            typeInput.value = (data.panNumber || rawPan) ? "Aadhaar + PAN" : "Aadhaar Card";
+            numberInput.value = data.aadhaarNumber || data.documentNumber || rawAadhaar;
+            panInput.value = data.panNumber || rawPan;
             addressInput.value = data.address || "";
+
+            // Resume status checks if the employee reaches Verify before OCR finishes.
+            const statusBadge = document.querySelector(".card-header .verified-badge");
+            const showOcrStatus = (kind, status, _result, error) => {
+                if (!statusBadge) return;
+                const label = kind === "aadhaar" ? "Aadhaar" : "PAN";
+                if (status === "completed") statusBadge.textContent = `${label} OCR completed`;
+                else if (status === "failed") statusBadge.textContent = `${label} OCR failed${error ? `: ${error}` : ""}`;
+                else statusBadge.textContent = `${label} OCR processing…`;
+            };
+            if (ocr.aadhaarTaskId && !["completed", "failed"].includes(ocr.aadhaarStatus)) {
+                pollOcrTaskUntilFinished(ocr.aadhaarTaskId, "aadhaar", (status, result, error) => {
+                    const latest = getTransactionData();
+                    const extracted = result || latest.ocr?.aadhaarResult || {};
+                    if (extracted.customer_name && !nameInput.value.trim()) nameInput.value = extracted.customer_name;
+                    if (extracted.aadhaar_number && !numberInput.value.trim()) numberInput.value = extracted.aadhaar_number;
+                    if (status === "completed") saveCustomerDetails();
+                    showOcrStatus("aadhaar", status, result, error);
+                });
+            } else if (ocr.aadhaarStatus === "completed") {
+                showOcrStatus("aadhaar", "completed");
+            }
+            if (ocr.panTaskId && !["completed", "failed"].includes(ocr.panStatus)) {
+                pollOcrTaskUntilFinished(ocr.panTaskId, "pan", (status, result, error) => {
+                    const extracted = result || getTransactionData().ocr?.panResult || {};
+                    if (extracted.pan_number && !panInput.value.trim()) panInput.value = extracted.pan_number;
+                    if (extracted.customer_name && !nameInput.value.trim()) nameInput.value = extracted.customer_name;
+                    typeInput.value = "Aadhaar + PAN";
+                    if (status === "completed") saveCustomerDetails();
+                    showOcrStatus("pan", status, result, error);
+                });
+            }
 
             function saveCustomerDetails() {
                 const current = getTransactionData();
@@ -233,8 +272,8 @@
                     aadhaarNumber,
                     aadhaarLast4: aadhaarNumber.slice(-4),
                     panNumber,
-                    rawOcrAadhaarNumber: current.rawOcrAadhaarNumber || current.aadhaarOcrResult?.aadhaar_number || "",
-                    rawOcrPanNumber: current.rawOcrPanNumber || current.panOcrResult?.pan_number || ""
+                    rawOcrAadhaarNumber: current.rawOcrAadhaarNumber || current.ocr?.aadhaarResult?.aadhaar_number || current.aadhaarOcrResult?.aadhaar_number || "",
+                    rawOcrPanNumber: current.rawOcrPanNumber || current.ocr?.panResult?.pan_number || current.panOcrResult?.pan_number || ""
                 });
             }
 
@@ -259,6 +298,7 @@
                 }
 
                 saveCustomerDetails();
+                setTransactionData({ customerVerified: true });
                 window.location.href = "review.html";
             };
         });

@@ -155,6 +155,14 @@ document.addEventListener("DOMContentLoaded", () => {
         setText("review-estimated-value", data.finalPurchaseValue || data.estimatedValue, "");
     };
 
+    // Review is only available after the staff member confirms KYC details.
+    const initialTransaction = getTransactionData();
+    if (!initialTransaction.customerVerified) {
+        alert("Please complete customer verification before reviewing the transaction.");
+        window.location.replace("customer-details.html");
+        return;
+    }
+
     // Initial render.
     renderReview();
 
