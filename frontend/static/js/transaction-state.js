@@ -24,6 +24,21 @@ function setTransactionData(data) {
     return merged;
 }
 
+/**
+ * Begin a brand-new customer transaction. Replaces (never merges into) the
+ * stored transaction, so nothing from a previous customer can carry over,
+ * including customerVerified, backendRecordId and declarationSaved.
+ */
+function startNewTransaction(initialData) {
+    sessionStorage.removeItem(TRANSACTION_KEY);
+    return setTransactionData({
+        customerVerified: false,
+        declarationSaved: false,
+        backendRecordId: null,
+        ...(initialData || {})
+    });
+}
+
 function clearTransactionData() {
     sessionStorage.removeItem(TRANSACTION_KEY);
     window.dispatchEvent(new CustomEvent("pallitharaTransactionUpdated", {
@@ -56,6 +71,9 @@ async function pollOcrTaskUntilFinished(taskId, documentKind, onUpdate) {
         try {
             const response = await window.PallitharaAPI.getDocumentScanStatus(taskId);
             const latest = getTransactionData();
+            // A new customer may have been started while this request was in
+            // flight. Never write an old task's result into the new transaction.
+            if ((latest.ocr || {})[`${documentKind}TaskId`] !== taskId) return;
             const ocr = { ...(latest.ocr || {}), [statusKey]: response.status };
 
             if (response.status === "completed") {

@@ -424,7 +424,7 @@
 
             <div class="field">
                 <label for="mobile">Mobile <span class="required-mark" aria-hidden="true">*</span></label>
-                <input id="mobile" type="text" required>
+                <input id="mobile" type="text" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="off" title="10-digit mobile number starting with 6, 7, 8 or 9" required>
             </div>
 
             <div class="two-fields">
@@ -436,7 +436,7 @@
 
                 <div class="field">
                     <label for="aadhaarLast4">Aadhaar / ID (Last 4 digits) <span class="required-mark" aria-hidden="true">*</span></label>
-                    <input id="aadhaarLast4" type="text" maxlength="4" required>
+                    <input id="aadhaarLast4" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" title="Last 4 digits of the verified Aadhaar number" required>
                 </div>
 
             </div>
@@ -450,7 +450,7 @@
 
                 <div class="field">
                     <label for="grossWeight">Gross Weight <span class="required-mark" aria-hidden="true">*</span></label>
-                    <input id="grossWeight" type="text" required>
+                    <input id="grossWeight" type="text" inputmode="decimal" autocomplete="off" title="Positive number, e.g. 12.500" required>
                 </div>
 
                 <div class="field">
@@ -462,7 +462,7 @@
 
             <div class="field">
                 <label for="finalPurchaseValue">Final Purchase Value <span class="required-mark" aria-hidden="true">*</span></label>
-                <input id="finalPurchaseValue" type="text" required>
+                <input id="finalPurchaseValue" type="text" inputmode="decimal" autocomplete="off" title="Positive number, e.g. 55000" required>
             </div>
 
             <div class="field">
@@ -679,9 +679,14 @@
 
     <script src="../static/js/api.js"></script>
     <script src="../static/js/transaction-state.js"></script>
+    <script src="../static/js/validation.js"></script>
 
     <script>
         document.addEventListener("DOMContentLoaded", () => {
+
+            const V = window.PallitharaValidation;
+            // Set once the record is saved: the paper copy and the database must not diverge.
+            let recordSaved = false;
 
             const ids = [
                 "transactionNo",
@@ -766,7 +771,24 @@
                     }
                 });
 
+                applyVerifiedAadhaarLast4();
                 updatePreview(false);
+            }
+
+            // The printed last 4 digits come from the verified Aadhaar number and are
+            // read-only, so the paper copy cannot disagree with the saved record.
+            function verifiedAadhaar() {
+                const full = V.digitsOnly(getData().aadhaarNumber);
+                return full.length === 12 ? full : "";
+            }
+
+            function applyVerifiedAadhaarLast4() {
+                const field = document.getElementById("aadhaarLast4");
+                const full = verifiedAadhaar();
+                if (!field || !full) return;
+                field.value = full.slice(-4);
+                field.readOnly = true;
+                field.title = "Taken from the verified Aadhaar number";
             }
 
             function updatePreview(persist = true) {
@@ -816,6 +838,7 @@
             function saveState() {
 
                 if (typeof setTransactionData !== "function") return;
+                if (recordSaved) return;   // transaction already finished and cleared
 
                 setTransactionData({
                     transactionNo: document.getElementById("transactionNo").value.trim(),
@@ -845,6 +868,11 @@
                 field.addEventListener("change", updatePreview);
             });
 
+            V.restrictToDigits(document.getElementById("mobile"), 10);
+            V.restrictToDigits(document.getElementById("aadhaarLast4"), 4);
+            V.restrictToDecimal(document.getElementById("grossWeight"));
+            V.restrictToDecimal(document.getElementById("finalPurchaseValue"));
+
             // Populate once on entry. Do not refill on every transaction-state
             // update: that would restore a field immediately after the user clears it.
             fillFromTransaction();
@@ -853,8 +881,19 @@
 
             function buildSavePayload() {
                 const data = getData();
-                const ocr = data.ocrResult || {};
+                // OCR results are stored by the background-scan flow under data.ocr.*
+                // (data.ocrResult is the older key, kept as a fallback).
+                const aadhaarOcr = data.ocr?.aadhaarResult || data.ocrResult || {};
+                const panOcr = data.ocr?.panResult || {};
+                const ocr = aadhaarOcr;
                 const documentType = String(data.documentType || data.ocrDocumentType || "").toLowerCase();
+                // Send null (not "") when there is no OCR value, so a missing value is
+                // never mistaken for a correction by the backend.
+                const orNull = (value) => (value && String(value).trim()) ? String(value).trim() : null;
+                const scores = {
+                    ...(panOcr.confidence_scores || {}),
+                    ...(aadhaarOcr.confidence_scores || {})
+                };
                 const aadhaarNumber = data.aadhaarNumber ||
                     ocr.aadhaar_number ||
                     (documentType.includes("aadhaar") ? String(data.documentNumber || "") : "");
@@ -864,10 +903,12 @@
                     customer_name: document.getElementById("customerName").value.trim(),
                     aadhaar_number: aadhaarNumber,
                     pan_number: document.getElementById("pan").value.trim() || data.panNumber || ocr.pan_number || null,
-                    raw_ocr_customer_name: data.rawOcrCustomerName || ocr.customer_name || "",
-                    raw_ocr_aadhaar_number: data.rawOcrAadhaarNumber || ocr.aadhaar_number || "",
-                    raw_ocr_pan_number: data.rawOcrPanNumber || ocr.pan_number || null,
-                    confidence_scores: data.confidenceScores || ocr.confidence_scores || {},
+                    raw_ocr_customer_name: orNull(data.rawOcrCustomerName || aadhaarOcr.customer_name || panOcr.customer_name),
+                    raw_ocr_aadhaar_number: orNull(data.rawOcrAadhaarNumber || aadhaarOcr.aadhaar_number),
+                    raw_ocr_pan_number: orNull(data.rawOcrPanNumber || panOcr.pan_number),
+                    confidence_scores: (data.confidenceScores && Object.keys(data.confidenceScores).length)
+                        ? data.confidenceScores
+                        : scores,
                     transaction_no: document.getElementById("transactionNo").value.trim() || null,
                     mobile: document.getElementById("mobile").value.trim() || null,
                     article_description: document.getElementById("articleDescription").value.trim() || null,
@@ -878,55 +919,135 @@
                 };
             }
 
-            async function saveAndPrintDeclaration() {
-                const requiredIds = ["transactionNo", "date", "branch", "customerName", "mobile", "grossWeight", "aadhaarLast4", "purity", "finalPurchaseValue", "staffNameId"];
-                for (const id of requiredIds) {
-                    const field = document.getElementById(id);
-                    if (!field || !field.value.trim()) {
-                        if (field) {
-                            field.setCustomValidity("This field is required.");
-                            field.reportValidity();
-                            field.addEventListener("input", () => field.setCustomValidity(""), { once: true });
-                            field.focus();
-                        }
-                        return;
+            // Maps backend (Pydantic) field names to the editor inputs, so a rejected
+            // save can be shown next to the right field.
+            const backendFieldToInput = {
+                customer_name: "customerName",
+                pan_number: "pan",
+                aadhaar_number: "aadhaarLast4",
+                transaction_no: "transactionNo",
+                mobile: "mobile",
+                article_description: "articleDescription",
+                gross_weight: "grossWeight",
+                purity: "purity",
+                final_purchase_value: "finalPurchaseValue",
+                staff_name_id: "staffNameId"
+            };
+
+            const asciiOnly = (value) => /^[\x20-\x7E]*$/.test(value);
+
+            // Returns { id, message } for the first invalid field, or null when everything
+            // is valid. Printing and saving both depend on this passing.
+            function validateDeclaration() {
+                const data = getData();
+                const val = (id) => document.getElementById(id).value.trim();
+
+                const required = ["transactionNo", "date", "branch", "customerName", "mobile", "aadhaarLast4", "grossWeight", "purity", "finalPurchaseValue", "staffNameId"];
+                for (const id of required) {
+                    if (!val(id)) return { id, message: "This field is required." };
+                }
+                for (const id of ["transactionNo", "customerName", "articleDescription", "purity", "staffNameId"]) {
+                    if (!asciiOnly(document.getElementById(id).value)) {
+                        return { id, message: "Only English letters, digits and standard symbols are allowed." };
                     }
                 }
+                const checks = [
+                    ["mobile", V.mobileError(val("mobile"), true)],
+                    ["pan", V.panError(val("pan"))],
+                    ["aadhaarLast4", V.aadhaarLast4Error(val("aadhaarLast4"), data.aadhaarNumber)],
+                    ["grossWeight", V.positiveNumberError(val("grossWeight"), "Gross weight")],
+                    ["grossWeight", V.netVsGrossError(data.netWeight, val("grossWeight"))],
+                    ["finalPurchaseValue", V.positiveNumberError(val("finalPurchaseValue"), "Final purchase value")]
+                ];
+                const failed = checks.find(([, message]) => message);
+                return failed ? { id: failed[0], message: failed[1] } : null;
+            }
+
+            function lockEditor() {
+                ids.forEach(id => {
+                    const field = document.getElementById(id);
+                    if (field) field.readOnly = true;
+                });
+                const resetButton = document.querySelector('[onclick="resetForm()"]');
+                if (resetButton) resetButton.disabled = true;
+            }
+
+            async function saveAndPrintDeclaration() {
                 const button = document.getElementById("saveDeclarationButton");
                 const status = document.getElementById("saveDeclarationStatus");
-                const payload = buildSavePayload();
-                const originalLabel = button.textContent;
 
-                // The declaration is already prepared on screen. Printing must not depend
-                // on session OCR metadata or on the backend being available.
+                // Already saved: the record is final, so only re-print it. This also
+                // prevents a second click from creating a duplicate record.
+                if (recordSaved) {
+                    updatePreview(false);
+                    window.print();
+                    return;
+                }
+
+                // Never print invalid data: stop here and show what is wrong.
+                const problem = validateDeclaration();
+                if (problem) {
+                    status.textContent = `Not printed: ${problem.message}`;
+                    V.flag(document.getElementById(problem.id), problem.message);
+                    return;
+                }
+
+                const payload = buildSavePayload();
+                // Saving needs the full verified Aadhaar number. Without it the printed
+                // copy could not be matched to a database record, so do not print.
+                const aadhaarProblem = V.aadhaarError(payload.aadhaar_number);
+                if (aadhaarProblem) {
+                    status.textContent = `Not printed: ${aadhaarProblem} Re-open the customer details and verify the Aadhaar number.`;
+                    return;
+                }
+
+                const originalLabel = button.textContent;
                 updatePreview(false);
                 button.disabled = true;
-                button.textContent = "Preparing print...";
+                button.textContent = "Saving...";
                 status.textContent = "";
 
                 try {
-                    let saveMessage = "";
-                    // Saving requires the full confirmed Aadhaar number. The last four
-                    // digits printed on the declaration are not enough for backend validation.
-                    if (!payload.aadhaar_number) {
-                        saveMessage = "Printed, but NOT saved: full Aadhaar data is unavailable. Re-open the scanned transaction and verify the customer details.";
-                    } else {
-                        try {
-                            const record = await PallitharaAPI.saveDeclarationRecord(payload);
-                            setTransactionData({
-                                backendRecordId: record.id,
-                                backendRecord: record,
-                                declarationSaved: true,
-                                transactionNo: record.transaction_no || payload.transaction_no || ""
+                    let record;
+                    try {
+                        record = await PallitharaAPI.saveDeclarationRecord(payload);
+                    } catch (saveError) {
+                        console.error("Declaration save failed:", saveError);
+
+                        // The server rejected the data (HTTP 4xx): do not print. Show the
+                        // backend's field errors next to the matching inputs.
+                        if (saveError.status && saveError.status >= 400 && saveError.status < 500) {
+                            status.textContent = `Not printed, record NOT saved: ${saveError.message}`;
+                            const details = Array.isArray(saveError.body?.detail) ? saveError.body.detail : [];
+                            let firstField = null;
+                            details.forEach(item => {
+                                const key = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : "";
+                                const field = document.getElementById(backendFieldToInput[key]);
+                                if (!field) return;
+                                field.setCustomValidity(item.msg || "Invalid value");
+                                field.addEventListener("input", () => field.setCustomValidity(""), { once: true });
+                                if (!firstField) firstField = field;
                             });
-                            saveMessage = `Record #${record.id} saved successfully. It should now appear in History / Records.`;
-                        } catch (saveError) {
-                            console.error("Declaration save failed:", saveError);
-                            saveMessage = `Printed, but NOT saved: ${saveError.message || "backend save failed"}. Check the backend terminal and required customer data.`;
+                            if (firstField) {
+                                firstField.reportValidity();
+                                firstField.focus();
+                            }
+                            return;
                         }
+
+                        // Backend unreachable or server error (not a data problem). The data
+                        // passed every check above, so printing is still allowed. Confirm with
+                        // the business owner that this is acceptable for a legal declaration.
+                        status.textContent = `Printed, but NOT saved: ${saveError.message || "backend unavailable"}. Check the backend and save again later.`;
+                        window.print();
+                        return;
                     }
 
-                    status.textContent = saveMessage;
+                    recordSaved = true;
+                    status.textContent = `Record #${record.id} saved successfully. It should now appear in History / Records.`;
+                    lockEditor();
+                    // The transaction is finished: clear it so nothing carries over to the next customer.
+                    clearTransactionData();
                     window.print();
                 } finally {
                     button.disabled = false;
@@ -949,6 +1070,7 @@
                     }
                 });
 
+                applyVerifiedAadhaarLast4();
                 updatePreview();
             };
 

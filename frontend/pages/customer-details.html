@@ -127,13 +127,13 @@
 
                         <label>Aadhaar Number <span class="required-mark" aria-hidden="true">*</span></label>
 
-                        <input id="documentNumber" name="documentNumber" type="text" inputmode="numeric" autocomplete="off" required>
+                        <input id="documentNumber" name="documentNumber" type="text" inputmode="numeric" pattern="[2-9][0-9]{11}" maxlength="12" autocomplete="off" title="12-digit Aadhaar number" required>
 
                     </div>
 
                     <div class="form-group">
                         <label for="panNumber">PAN Number (optional)</label>
-                        <input id="panNumber" name="panNumber" type="text" autocomplete="off" placeholder="Enter or verify PAN if available">
+                        <input id="panNumber" name="panNumber" type="text" autocomplete="off" maxlength="10" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" title="PAN format: ABCDE1234F" style="text-transform:uppercase" placeholder="Enter or verify PAN if available">
                     </div>
 
                     <div class="form-group full-width">
@@ -200,6 +200,7 @@
     <script src="../static/js/layout.js"></script>
     <script src="../static/js/api.js"></script>
     <script src="../static/js/transaction-state.js"></script>
+    <script src="../static/js/validation.js"></script>
 
     <script>
         document.addEventListener("DOMContentLoaded", () => {
@@ -223,9 +224,32 @@
             nameInput.value = data.customerName || rawName;
             dobInput.value = data.dateOfBirth || "";
             typeInput.value = (data.panNumber || rawPan) ? "Aadhaar + PAN" : "Aadhaar Card";
-            numberInput.value = data.aadhaarNumber || data.documentNumber || rawAadhaar;
+            numberInput.value = PallitharaValidation.digitsOnly(data.aadhaarNumber || data.documentNumber || rawAadhaar);
             panInput.value = data.panNumber || rawPan;
             addressInput.value = data.address || "";
+
+            PallitharaValidation.restrictToDigits(numberInput, 12);
+            panInput.addEventListener("input", () => {
+                const cleaned = panInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
+                if (cleaned !== panInput.value) panInput.value = cleaned;
+            });
+
+            // Fields the employee has edited (this or an earlier visit to this page, or the
+            // name typed on the first page). A late OCR result must never overwrite these;
+            // any other field is filled from the new customer's OCR result.
+            const editedFields = new Set(data.editedFields || []);
+            const fieldKeys = { customerName: nameInput, documentNumber: numberInput, panNumber: panInput };
+            Object.entries(fieldKeys).forEach(([key, field]) => {
+                field.addEventListener("input", (event) => {
+                    if (!event.isTrusted) return;   // only real user typing counts as an edit
+                    editedFields.add(key);
+                    setTransactionData({ editedFields: Array.from(editedFields) });
+                });
+            });
+            const applyOcrValue = (key, field, value) => {
+                if (!value || editedFields.has(key)) return;
+                field.value = key === "documentNumber" ? PallitharaValidation.digitsOnly(value) : value;
+            };
 
             // Resume status checks if the employee reaches Verify before OCR finishes.
             const statusBadge = document.querySelector(".card-header .verified-badge");
@@ -240,9 +264,11 @@
                 pollOcrTaskUntilFinished(ocr.aadhaarTaskId, "aadhaar", (status, result, error) => {
                     const latest = getTransactionData();
                     const extracted = result || latest.ocr?.aadhaarResult || {};
-                    if (extracted.customer_name && !nameInput.value.trim()) nameInput.value = extracted.customer_name;
-                    if (extracted.aadhaar_number && !numberInput.value.trim()) numberInput.value = extracted.aadhaar_number;
-                    if (status === "completed") saveCustomerDetails();
+                    if (status === "completed") {
+                        applyOcrValue("customerName", nameInput, extracted.customer_name);
+                        applyOcrValue("documentNumber", numberInput, extracted.aadhaar_number);
+                        saveCustomerDetails();
+                    }
                     showOcrStatus("aadhaar", status, result, error);
                 });
             } else if (ocr.aadhaarStatus === "completed") {
@@ -251,10 +277,15 @@
             if (ocr.panTaskId && !["completed", "failed"].includes(ocr.panStatus)) {
                 pollOcrTaskUntilFinished(ocr.panTaskId, "pan", (status, result, error) => {
                     const extracted = result || getTransactionData().ocr?.panResult || {};
-                    if (extracted.pan_number && !panInput.value.trim()) panInput.value = extracted.pan_number;
-                    if (extracted.customer_name && !nameInput.value.trim()) nameInput.value = extracted.customer_name;
-                    typeInput.value = "Aadhaar + PAN";
-                    if (status === "completed") saveCustomerDetails();
+                    if (status === "completed") {
+                        applyOcrValue("panNumber", panInput, extracted.pan_number);
+                        // PAN's name is only a fallback; the Aadhaar name wins when it exists.
+                        if (!getTransactionData().ocr?.aadhaarResult?.customer_name) {
+                            applyOcrValue("customerName", nameInput, extracted.customer_name);
+                        }
+                        typeInput.value = "Aadhaar + PAN";
+                        saveCustomerDetails();
+                    }
                     showOcrStatus("pan", status, result, error);
                 });
             }
@@ -272,8 +303,13 @@
                     aadhaarNumber,
                     aadhaarLast4: aadhaarNumber.slice(-4),
                     panNumber,
+                    rawOcrCustomerName: current.rawOcrCustomerName || current.ocr?.aadhaarResult?.customer_name || current.ocr?.panResult?.customer_name || "",
                     rawOcrAadhaarNumber: current.rawOcrAadhaarNumber || current.ocr?.aadhaarResult?.aadhaar_number || current.aadhaarOcrResult?.aadhaar_number || "",
-                    rawOcrPanNumber: current.rawOcrPanNumber || current.ocr?.panResult?.pan_number || current.panOcrResult?.pan_number || ""
+                    rawOcrPanNumber: current.rawOcrPanNumber || current.ocr?.panResult?.pan_number || current.panOcrResult?.pan_number || "",
+                    confidenceScores: {
+                        ...(current.ocr?.panResult?.confidence_scores || {}),
+                        ...(current.ocr?.aadhaarResult?.confidence_scores || {})
+                    }
                 });
             }
 
@@ -290,6 +326,16 @@
                     invalidField.reportValidity();
                     invalidField.addEventListener("input", () => invalidField.setCustomValidity(""), { once: true });
                     invalidField.focus();
+                    return;
+                }
+                const aadhaarProblem = PallitharaValidation.aadhaarError(numberInput.value);
+                if (aadhaarProblem) {
+                    PallitharaValidation.flag(numberInput, aadhaarProblem);
+                    return;
+                }
+                const panProblem = PallitharaValidation.panError(panInput.value);
+                if (panProblem) {
+                    PallitharaValidation.flag(panInput, panProblem);
                     return;
                 }
                 if (!verifyInput.checked) {

@@ -77,7 +77,7 @@
 
                     <div class="form-group">
                         <label for="phone">Mobile Number</label>
-                        <input id="phone" name="mobile" type="tel" placeholder="Enter mobile number">
+                        <input id="phone" name="mobile" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="off" title="10-digit mobile number starting with 6, 7, 8 or 9" placeholder="Enter 10-digit mobile number">
                     </div>
                 </div>
             </div>
@@ -95,6 +95,7 @@
 <script src="../static/js/layout.js"></script>
 <script src="../static/js/api.js"></script>
 <script src="../static/js/transaction-state.js"></script>
+<script src="../static/js/validation.js"></script>
 
 <script>
     document.addEventListener("DOMContentLoaded", () => {
@@ -125,6 +126,11 @@
                 showError("Aadhaar is required. Upload the customer's Aadhaar document to continue.");
                 return;
             }
+            const mobileProblem = PallitharaValidation.mobileError(mobileInput.value);
+            if (mobileProblem) {
+                PallitharaValidation.flag(mobileInput, mobileProblem);
+                return;
+            }
 
             scanButton.disabled = true;
             scanButton.textContent = "Starting OCR…";
@@ -145,10 +151,15 @@
                     }
                 }
 
-                const previous = getTransactionData();
-                setTransactionData({
-                    customerName: customerNameInput.value.trim() || previous.customerName || "",
-                    mobile: mobileInput.value.trim(),
+                // Every scan starts a blank transaction: replace (not merge into) whatever
+                // is stored so nothing from a previous customer can carry over.
+                const typedName = customerNameInput.value.trim();
+                startNewTransaction({
+                    customerName: typedName,
+                    // A name typed here is the employee's own entry; OCR must not overwrite it.
+                    customerNameManual: Boolean(typedName),
+                    editedFields: typedName ? ["customerName"] : [],
+                    mobile: PallitharaValidation.digitsOnly(mobileInput.value),
                     documentType: panFile ? "aadhaar+pan" : "aadhaar",
                     declarationType: "basic",
                     scanCompleted: false,
@@ -175,8 +186,16 @@
             }
         });
 
+        PallitharaValidation.restrictToDigits(mobileInput, 10);
+
+        // A finished (saved) transaction must never pre-fill the next customer.
+        if (getTransactionData().declarationSaved) {
+            clearTransactionData();
+        }
         const existing = getTransactionData();
-        if (existing.customerName) {
+        // Only restore a name the employee typed. An OCR-derived name belongs to the
+        // previously scanned document and must not be offered for a new upload.
+        if (existing.customerNameManual && existing.customerName) {
             customerNameInput.value = existing.customerName;
         }
         if (existing.mobile) {

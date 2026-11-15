@@ -151,7 +151,7 @@
                                 Gross Weight (grams)
                              <span class="required-mark" aria-hidden="true">*</span></label>
 
-                            <input id="grossWeight" name="grossWeight" type="number" step="0.001" placeholder="0.000" required>
+                            <input id="grossWeight" name="grossWeight" type="number" inputmode="decimal" step="0.001" min="0.001" placeholder="0.000" required>
 
                         </div>
 
@@ -162,7 +162,7 @@
                                 Net Weight (grams)
                              <span class="required-mark" aria-hidden="true">*</span></label>
 
-                            <input id="netWeight" name="netWeight" type="number" step="0.001" placeholder="0.000" required>
+                            <input id="netWeight" name="netWeight" type="number" inputmode="decimal" step="0.001" min="0.001" placeholder="0.000" required>
 
                         </div>
 
@@ -206,7 +206,7 @@
                                 Estimated Value
                              <span class="required-mark" aria-hidden="true">*</span></label>
 
-                            <input id="estimatedValue" name="estimatedValue" type="number" step="0.01" placeholder="₹ 0.00" required>
+                            <input id="estimatedValue" name="estimatedValue" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="₹ 0.00" required>
 
                         </div>
 
@@ -253,6 +253,7 @@
 
 <script src="../static/js/api.js"></script>
 <script src="../static/js/transaction-state.js"></script>
+<script src="../static/js/validation.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
     const ids = ["jewelleryType", "articleDescription", "grossWeight", "netWeight", "purity", "estimatedValue", "additionalDescription"];
@@ -282,8 +283,23 @@ document.addEventListener("DOMContentLoaded", () => {
         fields[id]?.addEventListener("input", saveJewellery);
         fields[id]?.addEventListener("change", saveJewellery);
     });
+    // Block "e", "+", "-" in number boxes so negative / exponent values cannot be typed.
+    ["grossWeight", "netWeight", "estimatedValue"].forEach(id => {
+        fields[id]?.addEventListener("keydown", e => { if (["-", "+", "e", "E"].includes(e.key)) e.preventDefault(); });
+    });
     document.getElementById("jewelleryForm")?.addEventListener("submit", event => {
         event.preventDefault();
+        const checks = [
+            ["grossWeight", PallitharaValidation.positiveNumberError(fields.grossWeight.value, "Gross weight")],
+            ["netWeight", PallitharaValidation.positiveNumberError(fields.netWeight.value, "Net weight")],
+            ["netWeight", PallitharaValidation.netVsGrossError(fields.netWeight.value, fields.grossWeight.value)],
+            ["estimatedValue", PallitharaValidation.positiveNumberError(fields.estimatedValue.value, "Estimated value")]
+        ];
+        const failed = checks.find(([, message]) => message);
+        if (failed) {
+            PallitharaValidation.flag(fields[failed[0]], failed[1]);
+            return;
+        }
         saveJewellery();
         window.location.href = "customer-details.html";
     });
