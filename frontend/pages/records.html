@@ -131,6 +131,7 @@
                                 <div><span>Mobile</span><strong id="detailMobile">—</strong></div>
                                 <div><span>Document</span><strong id="detailDocument">—</strong></div>
                                 <div><span>Document Number</span><strong id="detailDocumentNumber">—</strong></div>
+                                <div><span>PAN Number</span><strong id="detailPan">—</strong></div>
                             </div>
                         </section>
 
@@ -215,12 +216,25 @@
                 }).replaceAll("/", "-");
         }
 
+        // The backend does not store net weight, so the declaration page keeps a
+        // copy in this browser (by record id) when the record is saved.
+        function savedNetWeight(recordId) {
+            try {
+                const map = JSON.parse(localStorage.getItem("pallitharaNetWeights") || "{}");
+                return map[String(recordId)] ?? null;
+            } catch (error) {
+                return null;
+            }
+        }
+
         function recordToView(record) {
             return {
                 id: record.id,
                 customerName: record.customer_name,
                 mobile: record.mobile,
-                document: record.aadhaar_number ? "Aadhaar" : (record.pan_number ? "PAN" : "—"),
+                document: record.aadhaar_number
+                    ? (record.pan_number ? "Aadhaar + PAN" : "Aadhaar")
+                    : (record.pan_number ? "PAN" : "—"),
                 // Only show the Aadhaar suffix in the UI; never expose the full number here.
                 documentNumber: record.aadhaar_number ? `•••• ${String(record.aadhaar_number).slice(-4)}` : (record.pan_number || "—"),
                 transactionId: record.transaction_no || `Record #${record.id}`,
@@ -230,7 +244,8 @@
                 status: "Saved",
                 jewellery: record.article_description,
                 grossWeight: record.gross_weight,
-                netWeight: null,
+                netWeight: savedNetWeight(record.id),
+                pan: record.pan_number,
                 purity: record.purity,
                 value: record.final_purchase_value,
                 declarationType: "Basic Declaration",
@@ -316,6 +331,7 @@
             setDetail("detailMobile", data.mobile);
             setDetail("detailDocument", data.document);
             setDetail("detailDocumentNumber", data.documentNumber);
+            setDetail("detailPan", data.pan);
             setDetail("detailTransactionId", data.transactionId);
             setDetail("detailDate", data.date);
             setDetail("detailBranch", data.branch);
