@@ -737,6 +737,17 @@
                 return value;
             }
 
+            // Default branch name configured on the Settings page (stored in this browser).
+            function settingsBranch() {
+                try {
+                    const settings = JSON.parse(localStorage.getItem("pallitharaSettings") || "{}");
+                    return String(settings.branchName || "").trim();
+                } catch (error) {
+                    console.warn("Could not read branch settings:", error);
+                    return "";
+                }
+            }
+
             function fillFromTransaction() {
 
                 const data = getData();
@@ -744,7 +755,7 @@
                 const values = {
                     transactionNo: data.transactionNo || data.invoiceNo || "",
                     date: data.date || data.transactionDate || "",
-                    branch: data.branch || "",
+                    branch: data.branch || settingsBranch(),
                     customerName: data.customerName || "",
                     mobile: data.mobile || "",
                     pan: data.panNumber || data.pan || (data.ocrResult && data.ocrResult.pan_number) || "",
@@ -833,6 +844,8 @@
                 const day = String(today.getDate()).padStart(2, "0");
 
                 dateInput.value = `${year}-${month}-${day}`;
+                // Show the default date in the on-screen preview too (not only when printing).
+                updatePreview(false);
             }
 
             function saveState() {
@@ -1069,6 +1082,11 @@
                         field.value = "";
                     }
                 });
+
+                // Restore the defaults (branch from Settings, today's date).
+                const branchField = document.getElementById("branch");
+                if (branchField) branchField.value = settingsBranch();
+                setCurrentDeclarationDate();
 
                 applyVerifiedAadhaarLast4();
                 updatePreview();

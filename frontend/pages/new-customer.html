@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="../static/css/layout.css">
     <link rel="stylesheet" href="../static/css/style.css">
     <link rel="stylesheet" href="../static/css/forms.css">
+    <style>.required-mark{color:#c62828;font-weight:700;margin-left:2px}.required-mark[aria-hidden="true"]{user-select:none}</style>
 </head>
 <body>
 
@@ -76,8 +77,8 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="phone">Mobile Number</label>
-                        <input id="phone" name="mobile" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="off" title="10-digit mobile number starting with 6, 7, 8 or 9" placeholder="Enter 10-digit mobile number">
+                        <label for="phone">Mobile Number <span class="required-mark" aria-hidden="true">*</span></label>
+                        <input id="phone" name="mobile" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="off" title="10-digit mobile number starting with 6, 7, 8 or 9" placeholder="Enter 10-digit mobile number" required>
                     </div>
                 </div>
             </div>
@@ -126,7 +127,7 @@
                 showError("Aadhaar is required. Upload the customer's Aadhaar document to continue.");
                 return;
             }
-            const mobileProblem = PallitharaValidation.mobileError(mobileInput.value);
+            const mobileProblem = PallitharaValidation.mobileError(mobileInput.value, true);
             if (mobileProblem) {
                 PallitharaValidation.flag(mobileInput, mobileProblem);
                 return;
