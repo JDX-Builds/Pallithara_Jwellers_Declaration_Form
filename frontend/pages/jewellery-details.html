@@ -226,6 +226,30 @@
                 </div>
 
 
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2>Additional Transaction Details</h2>
+                            <p>Enter the customer's contact information and address.</p>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="customerName">Customer Name</label>
+                            <input id="customerName" name="customerName" type="text" placeholder="OCR will fill this on the Verify page">
+                            <small>You may enter the name now or confirm it after OCR completes.</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="mobile">Mobile Number <span class="required-mark" aria-hidden="true">*</span></label>
+                            <input id="mobile" name="mobile" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="off" title="10-digit mobile number starting with 6, 7, 8 or 9" placeholder="Enter 10-digit mobile number" required>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="address">Address</label>
+                            <textarea id="address" name="address" rows="3" placeholder="Enter customer's address (optional)"></textarea>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="form-actions">
 
                     <a href="new-customer.html" class="secondary-btn">
@@ -256,9 +280,11 @@
 <script src="../static/js/validation.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
-    const ids = ["jewelleryType", "articleDescription", "grossWeight", "netWeight", "purity", "estimatedValue", "additionalDescription"];
+    const ids = ["jewelleryType", "articleDescription", "grossWeight", "netWeight", "purity", "estimatedValue", "additionalDescription", "customerName", "mobile", "address"];
     const fields = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
     const data = getTransactionData();
+    const editedFields = new Set(data.editedFields || []);
+    if (data.customerNameManual && data.customerName) editedFields.add("customerName");
     const values = {
         jewelleryType: data.jewelleryType || "",
         articleDescription: data.articleDescription || "",
@@ -266,7 +292,10 @@ document.addEventListener("DOMContentLoaded", () => {
         netWeight: data.netWeight || "",
         purity: data.purity || "22K",
         estimatedValue: data.estimatedValue || data.finalPurchaseValue || "",
-        additionalDescription: data.additionalDescription || ""
+        additionalDescription: data.additionalDescription || "",
+        customerName: data.customerNameManual ? (data.customerName || "") : "",
+        mobile: data.mobile || "",
+        address: data.address || ""
     };
     ids.forEach(id => { if (fields[id] && values[id] !== undefined) fields[id].value = values[id]; });
     const saveJewellery = () => setTransactionData({
@@ -277,18 +306,39 @@ document.addEventListener("DOMContentLoaded", () => {
         purity: fields.purity?.value || "",
         estimatedValue: fields.estimatedValue?.value || "",
         finalPurchaseValue: fields.estimatedValue?.value || "",
-        additionalDescription: fields.additionalDescription?.value.trim() || ""
+        additionalDescription: fields.additionalDescription?.value.trim() || "",
+        customerName: fields.customerName?.value.trim() || "",
+        customerNameManual: Boolean(fields.customerName?.value.trim()),
+        editedFields: Array.from(editedFields),
+        mobile: PallitharaValidation.digitsOnly(fields.mobile?.value || ""),
+        address: fields.address?.value.trim() || ""
     });
     ids.forEach(id => {
-        fields[id]?.addEventListener("input", saveJewellery);
+        fields[id]?.addEventListener("input", event => {
+            if (id === "customerName" && event.isTrusted) editedFields.add("customerName");
+            saveJewellery();
+            if (id === "customerName") setTransactionData({ editedFields: Array.from(editedFields) });
+        });
         fields[id]?.addEventListener("change", saveJewellery);
     });
+    PallitharaValidation.restrictToDigits(fields.mobile, 10);
+
     // Block "e", "+", "-" in number boxes so negative / exponent values cannot be typed.
     ["grossWeight", "netWeight", "estimatedValue"].forEach(id => {
         fields[id]?.addEventListener("keydown", e => { if (["-", "+", "e", "E"].includes(e.key)) e.preventDefault(); });
     });
+    // "Verify Customer" stays locked while Aadhaar / PAN scanning is still running,
+    // so the Verify page always opens with the scanned details ready.
+    const verifyButton = document.querySelector('#jewelleryForm button[type="submit"]');
+    const verifyLabel = verifyButton ? verifyButton.textContent.trim() : "";
     document.getElementById("jewelleryForm")?.addEventListener("submit", event => {
         event.preventDefault();
+        if (verifyButton && verifyButton.disabled) return;   // scanning not finished yet
+        const mobileProblem = PallitharaValidation.mobileError(fields.mobile.value, true);
+        if (mobileProblem) {
+            PallitharaValidation.flag(fields.mobile, mobileProblem);
+            return;
+        }
         const checks = [
             ["grossWeight", PallitharaValidation.positiveNumberError(fields.grossWeight.value, "Gross weight")],
             ["netWeight", PallitharaValidation.positiveNumberError(fields.netWeight.value, "Net weight")],
@@ -318,18 +368,45 @@ document.addEventListener("DOMContentLoaded", () => {
         toast.textContent = message;
     }
 
+    // If scanning never finishes (e.g. backend unreachable), do not lock the employee
+    // out for ever: after this long they may continue and enter the details manually.
+    const OCR_WAIT_LIMIT_MS = 120000;
+    let ocrWaitExpired = false;
+    const ocrFinished = (status) => ["completed", "failed", "not_provided"].includes(status);
+
+    function refreshOcrUi() {
+        const ocr = getTransactionData().ocr || {};
+        const busy = [], failed = [];
+        [["aadhaar", "Aadhaar"], ["pan", "PAN"]].forEach(([key, label]) => {
+            if (ocr[`${key}Status`] === "failed") failed.push(label);
+            else if (ocr[`${key}TaskId`] && !ocrFinished(ocr[`${key}Status`])) busy.push(label);
+        });
+        const waiting = busy.length > 0 && !ocrWaitExpired;
+        if (verifyButton) {
+            verifyButton.disabled = waiting;
+            verifyButton.textContent = waiting ? "Scanning documents…" : verifyLabel;
+        }
+        if (busy.length) {
+            notifyOcr(ocrWaitExpired
+                ? "Scanning is taking longer than expected. You can continue and enter the details manually."
+                : `Reading ${busy.join(" and ")}… Verify Customer unlocks when scanning finishes.`);
+        } else if (failed.length) {
+            notifyOcr(`${failed.join(" and ")} scanning failed. You can continue and enter the details manually.`);
+        } else if (ocr.aadhaarTaskId) {
+            notifyOcr("Scanning completed. Details are ready for verification.");
+        }
+    }
+
     const currentOcr = getTransactionData().ocr || {};
     const startPolling = (taskId, kind, existingStatus) => {
         if (!taskId || ["completed", "failed"].includes(existingStatus)) return;
-        pollOcrTaskUntilFinished(taskId, kind, (status, _result, error) => {
-            const label = kind === "aadhaar" ? "Aadhaar" : "PAN";
-            if (status === "completed") notifyOcr(`${label} scanning completed. Details are ready for verification.`);
-            else if (status === "failed") notifyOcr(`${label} scanning failed. ${error || "Please retry from Customer."}`);
-            else notifyOcr(`${label} scanning is processing in the background…`);
-        });
+        pollOcrTaskUntilFinished(taskId, kind, () => refreshOcrUi());
     };
+    window.addEventListener("pallitharaTransactionUpdated", refreshOcrUi);
+    window.setTimeout(() => { ocrWaitExpired = true; refreshOcrUi(); }, OCR_WAIT_LIMIT_MS);
     startPolling(currentOcr.aadhaarTaskId, "aadhaar", currentOcr.aadhaarStatus);
     startPolling(currentOcr.panTaskId, "pan", currentOcr.panStatus);
+    refreshOcrUi();
 });
 </script>
 

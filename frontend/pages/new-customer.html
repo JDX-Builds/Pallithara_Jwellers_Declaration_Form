@@ -50,37 +50,16 @@
                     <div class="form-group">
                         <label for="aadhaarFile">Aadhaar document <strong>(required)</strong></label>
                         <input id="aadhaarFile" type="file" accept=".png,.jpg,.jpeg" required>
-                        <small>Upload the customer's Aadhaar card.</small>
+                        <small>Upload the customer's Aadhaar card. A crop option appears after selecting an image.</small>
                     </div>
                     <div class="form-group">
                         <label for="panFile">PAN card <strong>(optional)</strong></label>
                         <input id="panFile" type="file" accept=".png,.jpg,.jpeg">
-                        <small>If provided, PAN will be scanned along with Aadhaar.</small>
+                        <small>If provided, PAN will be scanned along with Aadhaar. You can crop it before scanning.</small>
                     </div>
                 </div>
 
                 <div id="scanError" class="scan-error" hidden></div>
-            </div>
-
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h2>Additional Transaction Details</h2>
-                        <p>These details are not read from the identity document and can be entered here.</p>
-                    </div>
-                </div>
-
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="customerName">Customer Name</label>
-                        <input id="customerName" type="text" placeholder="Optional - OCR will fill this">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="phone">Mobile Number <span class="required-mark" aria-hidden="true">*</span></label>
-                        <input id="phone" name="mobile" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="off" title="10-digit mobile number starting with 6, 7, 8 or 9" placeholder="Enter 10-digit mobile number" required>
-                    </div>
-                </div>
             </div>
 
             <div class="form-actions">
@@ -91,6 +70,40 @@
         </form>
 
     </main>
+
+    <div id="cropModal" class="crop-modal" hidden>
+        <div class="crop-dialog" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+            <div class="crop-dialog-header">
+                <div><h2 id="cropTitle">Crop document</h2><p>Drag anywhere on the image to draw a free-size crop. Move inside the box or drag a corner to adjust it.</p></div>
+                <button type="button" id="cancelCrop" class="secondary-btn">Cancel</button>
+            </div>
+            <div id="cropStage" class="crop-stage">
+                <img id="cropImage" alt="Selected document preview">
+                <div id="cropSelection" class="crop-selection" title="Drag inside to move; drag a corner to resize"><span class="crop-handle nw" data-handle="nw"></span><span class="crop-handle ne" data-handle="ne"></span><span class="crop-handle sw" data-handle="sw"></span><span class="crop-handle se" data-handle="se"></span></div>
+            </div>
+            <div class="crop-actions">
+                <button type="button" id="useOriginal" class="secondary-btn">Use original</button>
+                <button type="button" id="applyCrop" class="primary-btn">Use cropped image</button>
+            </div>
+        </div>
+    </div>
+    <style>
+        .crop-modal{position:fixed;inset:0;z-index:10000;background:#101828a8;display:flex;align-items:center;justify-content:center;padding:18px}
+        .crop-modal[hidden]{display:none}
+        .crop-dialog{background:#fff;border-radius:14px;padding:20px;width:min(760px,100%);max-height:94vh;overflow:auto;box-shadow:0 16px 50px #0004}
+        .crop-dialog-header,.crop-actions{display:flex;justify-content:space-between;align-items:center;gap:12px}
+        .crop-dialog-header h2{margin:0 0 5px;color:#263c65}.crop-dialog-header p{margin:0 0 14px;color:#64748b}
+        .crop-stage{position:relative;margin:12px auto;background:#111827;display:inline-block;max-width:100%;line-height:0;left:50%;transform:translateX(-50%);touch-action:none}
+        .crop-stage img{display:block;max-width:min(680px,82vw);max-height:62vh;width:auto;height:auto;object-fit:contain;user-select:none;-webkit-user-drag:none}
+        .crop-selection{position:absolute;border:2px solid #f5bd35;box-shadow:0 0 0 9999px #0007;cursor:move;touch-action:none;box-sizing:border-box}
+        .crop-selection:after{content:"";position:absolute;inset:33.33%;border:1px dashed #fff9;pointer-events:none}
+        .crop-handle{position:absolute;width:14px;height:14px;background:#f5bd35;border:2px solid #fff;border-radius:3px;z-index:2}
+        .crop-handle.nw{left:-7px;top:-7px;cursor:nwse-resize}.crop-handle.ne{right:-7px;top:-7px;cursor:nesw-resize}
+        .crop-handle.sw{left:-7px;bottom:-7px;cursor:nesw-resize}.crop-handle.se{right:-7px;bottom:-7px;cursor:nwse-resize}
+        .crop-actions{justify-content:flex-end;margin-top:16px}
+        @media(max-width:600px){.crop-dialog{padding:14px}.crop-dialog-header{align-items:flex-start}.crop-actions{flex-wrap:wrap}.crop-stage img{max-width:84vw;max-height:55vh}}
+    </style>
+
 </div>
 
 <script src="../static/js/layout.js"></script>
@@ -106,8 +119,6 @@
         const scanButton = document.getElementById("scanButton");
         const scanStatus = document.getElementById("scanStatus");
         const scanError = document.getElementById("scanError");
-        const customerNameInput = document.getElementById("customerName");
-        const mobileInput = document.getElementById("phone");
 
         function showError(message) {
             scanError.textContent = message;
@@ -127,12 +138,6 @@
                 showError("Aadhaar is required. Upload the customer's Aadhaar document to continue.");
                 return;
             }
-            const mobileProblem = PallitharaValidation.mobileError(mobileInput.value, true);
-            if (mobileProblem) {
-                PallitharaValidation.flag(mobileInput, mobileProblem);
-                return;
-            }
-
             scanButton.disabled = true;
             scanButton.textContent = "Starting OCR…";
             try {
@@ -154,13 +159,7 @@
 
                 // Every scan starts a blank transaction: replace (not merge into) whatever
                 // is stored so nothing from a previous customer can carry over.
-                const typedName = customerNameInput.value.trim();
                 startNewTransaction({
-                    customerName: typedName,
-                    // A name typed here is the employee's own entry; OCR must not overwrite it.
-                    customerNameManual: Boolean(typedName),
-                    editedFields: typedName ? ["customerName"] : [],
-                    mobile: PallitharaValidation.digitsOnly(mobileInput.value),
                     documentType: panFile ? "aadhaar+pan" : "aadhaar",
                     declarationType: "basic",
                     scanCompleted: false,
@@ -187,21 +186,127 @@
             }
         });
 
-        PallitharaValidation.restrictToDigits(mobileInput, 10);
-
         // A finished (saved) transaction must never pre-fill the next customer.
-        if (getTransactionData().declarationSaved) {
-            clearTransactionData();
+        if (getTransactionData().declarationSaved) clearTransactionData();
+
+        // Free-size client-side crop tool for Aadhaar and PAN images.
+        const cropModal = document.getElementById("cropModal");
+        const cropImage = document.getElementById("cropImage");
+        const cropStage = document.getElementById("cropStage");
+        const cropSelection = document.getElementById("cropSelection");
+        const cropInputs = [aadhaarFileInput, panFileInput];
+        let activeCropInput = null, activeOriginalFile = null, cropObjectUrl = null;
+        let cropRect = null, pointerMode = null, pointerStart = null, originalRect = null, resizeHandle = null;
+        const MIN_CROP_SIZE = 20;
+
+        function openCrop(input) {
+            const file = input.files?.[0];
+            if (!file) return;
+            if (!file.type.startsWith("image/")) { showError("Please select an image file."); input.value = ""; return; }
+            activeCropInput = input;
+            activeOriginalFile = file;
+            cropModal.hidden = false;
+            cropObjectUrl = URL.createObjectURL(file);
+            cropImage.onload = () => {
+                const w = cropImage.clientWidth, h = cropImage.clientHeight;
+                const marginX = w * 0.05, marginY = h * 0.05;
+                cropRect = { x: marginX, y: marginY, w: w - marginX * 2, h: h - marginY * 2 };
+                drawCropRect();
+            };
+            cropImage.src = cropObjectUrl;
         }
-        const existing = getTransactionData();
-        // Only restore a name the employee typed. An OCR-derived name belongs to the
-        // previously scanned document and must not be offered for a new upload.
-        if (existing.customerNameManual && existing.customerName) {
-            customerNameInput.value = existing.customerName;
+        function drawCropRect() {
+            if (!cropRect) return;
+            Object.assign(cropSelection.style, {
+                left: `${cropRect.x}px`, top: `${cropRect.y}px`,
+                width: `${cropRect.w}px`, height: `${cropRect.h}px`, display: "block"
+            });
         }
-        if (existing.mobile) {
-            mobileInput.value = existing.mobile;
+        function closeCrop() {
+            cropModal.hidden = true;
+            if (cropObjectUrl) URL.revokeObjectURL(cropObjectUrl);
+            cropObjectUrl = null; activeCropInput = null; activeOriginalFile = null;
+            cropRect = null; pointerMode = null; pointerStart = null; originalRect = null;
         }
+        function pointInImage(event) {
+            const bounds = cropImage.getBoundingClientRect();
+            return {
+                x: Math.max(0, Math.min(cropImage.clientWidth, event.clientX - bounds.left)),
+                y: Math.max(0, Math.min(cropImage.clientHeight, event.clientY - bounds.top))
+            };
+        }
+        cropInputs.forEach(input => input.addEventListener("change", () => openCrop(input)));
+        document.getElementById("cancelCrop").addEventListener("click", () => {
+            if (activeCropInput) activeCropInput.value = "";
+            closeCrop();
+        });
+        document.getElementById("useOriginal").addEventListener("click", closeCrop);
+
+        cropStage.addEventListener("pointerdown", event => {
+            if (!cropRect || event.button !== 0) return;
+            const point = pointInImage(event);
+            const handle = event.target.closest("[data-handle]");
+            const onSelection = event.target.closest("#cropSelection");
+            pointerStart = point;
+            originalRect = { ...cropRect };
+            if (handle) {
+                pointerMode = "resize";
+                resizeHandle = handle.dataset.handle;
+            } else if (onSelection) {
+                pointerMode = "move";
+            } else {
+                pointerMode = "draw";
+                cropRect = { x: point.x, y: point.y, w: 1, h: 1 };
+            }
+            cropStage.setPointerCapture(event.pointerId);
+            drawCropRect();
+            event.preventDefault();
+        });
+        cropStage.addEventListener("pointermove", event => {
+            if (!pointerMode || !pointerStart || !cropRect) return;
+            const point = pointInImage(event);
+            const dx = point.x - pointerStart.x, dy = point.y - pointerStart.y;
+            if (pointerMode === "draw") {
+                const x = Math.min(pointerStart.x, point.x), y = Math.min(pointerStart.y, point.y);
+                cropRect = { x, y, w: Math.abs(dx), h: Math.abs(dy) };
+            } else if (pointerMode === "move") {
+                cropRect.x = Math.max(0, Math.min(cropImage.clientWidth - originalRect.w, originalRect.x + dx));
+                cropRect.y = Math.max(0, Math.min(cropImage.clientHeight - originalRect.h, originalRect.y + dy));
+            } else if (pointerMode === "resize") {
+                let left = originalRect.x, top = originalRect.y;
+                let right = originalRect.x + originalRect.w, bottom = originalRect.y + originalRect.h;
+                if (resizeHandle.includes("w")) left = Math.max(0, Math.min(right - MIN_CROP_SIZE, left + dx));
+                if (resizeHandle.includes("e")) right = Math.min(cropImage.clientWidth, Math.max(left + MIN_CROP_SIZE, right + dx));
+                if (resizeHandle.includes("n")) top = Math.max(0, Math.min(bottom - MIN_CROP_SIZE, top + dy));
+                if (resizeHandle.includes("s")) bottom = Math.min(cropImage.clientHeight, Math.max(top + MIN_CROP_SIZE, bottom + dy));
+                cropRect = { x: left, y: top, w: right - left, h: bottom - top };
+            }
+            drawCropRect();
+        });
+        function finishCropGesture() { pointerMode = null; pointerStart = null; originalRect = null; resizeHandle = null; }
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => cropStage.addEventListener(type, finishCropGesture));
+
+        document.getElementById("applyCrop").addEventListener("click", () => {
+            if (!activeOriginalFile || !cropRect || cropRect.w < MIN_CROP_SIZE || cropRect.h < MIN_CROP_SIZE) {
+                showError("Draw a crop area at least 20 pixels wide and high, then apply it."); return;
+            }
+            const scaleX = cropImage.naturalWidth / cropImage.clientWidth;
+            const scaleY = cropImage.naturalHeight / cropImage.clientHeight;
+            const sx = Math.round(cropRect.x * scaleX), sy = Math.round(cropRect.y * scaleY);
+            const sw = Math.round(cropRect.w * scaleX), sh = Math.round(cropRect.h * scaleY);
+            const canvas = document.createElement("canvas");
+            canvas.width = sw; canvas.height = sh;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(cropImage, sx, sy, sw, sh, 0, 0, sw, sh);
+            canvas.toBlob(blob => {
+                if (!blob || !activeCropInput) { showError("Could not crop this image. Please use the original."); return; }
+                const cropped = new File([blob], activeOriginalFile.name.replace(/\.[^.]+$/, "") + "-cropped.jpg", { type: "image/jpeg", lastModified: Date.now() });
+                const transfer = new DataTransfer();
+                transfer.items.add(cropped);
+                activeCropInput.files = transfer.files;
+                closeCrop();
+            }, "image/jpeg", 0.94);
+        });
     });
 </script>
 

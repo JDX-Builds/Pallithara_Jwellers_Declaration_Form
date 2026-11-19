@@ -135,16 +135,7 @@
                         <label for="panNumber">PAN Number (optional)</label>
                         <input id="panNumber" name="panNumber" type="text" autocomplete="off" maxlength="10" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" title="PAN format: ABCDE1234F" style="text-transform:uppercase" placeholder="Enter or verify PAN if available">
                     </div>
-
-                    <div class="form-group full-width">
-
-                        <label>Address</label>
-
-                        <textarea id="address" name="address" rows="3"></textarea>
-
-                    </div>
-
-                </div>
+</div>
 
             </div>
 
@@ -210,7 +201,6 @@
             const dobInput = document.getElementById("dateOfBirth");
             const typeInput = document.getElementById("documentType");
             const numberInput = document.getElementById("documentNumber");
-            const addressInput = document.getElementById("address");
             const panInput = document.getElementById("panNumber");
             const verifyInput = document.getElementById("verifyDetails");
 
@@ -226,7 +216,6 @@
             typeInput.value = (data.panNumber || rawPan) ? "Aadhaar + PAN" : "Aadhaar Card";
             numberInput.value = PallitharaValidation.digitsOnly(data.aadhaarNumber || data.documentNumber || rawAadhaar);
             panInput.value = data.panNumber || rawPan;
-            addressInput.value = data.address || "";
 
             PallitharaValidation.restrictToDigits(numberInput, 12);
             panInput.addEventListener("input", () => {
@@ -253,13 +242,37 @@
 
             // Resume status checks if the employee reaches Verify before OCR finishes.
             const statusBadge = document.querySelector(".card-header .verified-badge");
-            const showOcrStatus = (kind, status, _result, error) => {
+            // "Continue" stays locked while a scan is still running, and the badge shows the
+            // real state (it no longer claims "Document Processed" before that is true).
+            const continueButton = document.querySelector(".form-actions .primary-btn");
+            const continueLabel = continueButton ? continueButton.textContent.trim() : "";
+            const OCR_WAIT_LIMIT_MS = 90000;   // then allow manual entry instead of locking the page
+            let ocrWaitExpired = false;
+            const ocrFinished = (status) => ["completed", "failed", "not_provided"].includes(status);
+            const refreshOcrUi = () => {
+                const current = getTransactionData().ocr || {};
+                const busy = [], failed = [];
+                [["aadhaar", "Aadhaar"], ["pan", "PAN"]].forEach(([key, label]) => {
+                    if (current[`${key}Status`] === "failed") failed.push(label);
+                    else if (current[`${key}TaskId`] && !ocrFinished(current[`${key}Status`])) busy.push(label);
+                });
+                const waiting = busy.length > 0 && !ocrWaitExpired;
+                if (continueButton) {
+                    continueButton.disabled = waiting;
+                    continueButton.textContent = waiting ? "Waiting for document scan…" : continueLabel;
+                }
                 if (!statusBadge) return;
-                const label = kind === "aadhaar" ? "Aadhaar" : "PAN";
-                if (status === "completed") statusBadge.textContent = `${label} OCR completed`;
-                else if (status === "failed") statusBadge.textContent = `${label} OCR failed${error ? `: ${error}` : ""}`;
-                else statusBadge.textContent = `${label} OCR processing…`;
+                if (busy.length) {
+                    statusBadge.textContent = ocrWaitExpired
+                        ? "Scan is taking long — enter details manually"
+                        : `Reading ${busy.join(" and ")}…`;
+                } else if (failed.length) {
+                    statusBadge.textContent = `${failed.join(" and ")} scan failed — enter details manually`;
+                } else {
+                    statusBadge.textContent = "✓ Document Processed";
+                }
             };
+            const showOcrStatus = () => refreshOcrUi();
             if (ocr.aadhaarTaskId && !["completed", "failed"].includes(ocr.aadhaarStatus)) {
                 pollOcrTaskUntilFinished(ocr.aadhaarTaskId, "aadhaar", (status, result, error) => {
                     const latest = getTransactionData();
@@ -290,6 +303,9 @@
                 });
             }
 
+            refreshOcrUi();
+            window.setTimeout(() => { ocrWaitExpired = true; refreshOcrUi(); }, OCR_WAIT_LIMIT_MS);
+
             function saveCustomerDetails() {
                 const current = getTransactionData();
                 const aadhaarNumber = numberInput.value.trim();
@@ -299,7 +315,6 @@
                     dateOfBirth: dobInput.value,
                     documentType: panNumber ? "aadhaar+pan" : "aadhaar",
                     documentNumber: aadhaarNumber,
-                    address: addressInput.value.trim(),
                     aadhaarNumber,
                     aadhaarLast4: aadhaarNumber.slice(-4),
                     panNumber,
@@ -313,12 +328,13 @@
                 });
             }
 
-            [nameInput, dobInput, numberInput, panInput, addressInput].forEach((field) => {
+            [nameInput, dobInput, numberInput, panInput].forEach((field) => {
                 field.addEventListener("input", saveCustomerDetails);
                 field.addEventListener("change", saveCustomerDetails);
             });
 
             window.continueToJewellery = function () {
+                if (continueButton && continueButton.disabled) return;   // scan still running
                 const requiredFields = [nameInput, numberInput];
                 const invalidField = requiredFields.find(field => !field.value.trim());
                 if (invalidField) {

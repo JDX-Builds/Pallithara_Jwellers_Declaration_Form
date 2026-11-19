@@ -191,6 +191,7 @@
             background: white;
             padding: 13mm 14mm;
             box-shadow: 0 3px 18px rgba(0, 0, 0, 0.15);
+
         }
 
         .document-header {
@@ -247,6 +248,8 @@
             font-weight: 700;
             color: #111827;
             white-space: nowrap;
+            position: relative;
+            top: 10px;
         }
 
         .document-value {
@@ -259,7 +262,7 @@
 
             /* Move entered text slightly down toward the underline */
             position: relative;
-            top: 3px;
+            top: 13px;
         }
 
         .declaration-box {
@@ -296,6 +299,16 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 20px 28px;
+        }
+
+        /* Label first, then the writing line after it (same style as the fields above). */
+        .signature-grid {
+            font-size: 11px;
+            row-gap: 22px;
+        }
+
+        .signature-field .document-value {
+            min-height: 15px;
         }
 
         .signature-line {
@@ -385,7 +398,17 @@
         }
     </style>
 
-<style>.required-mark{color:#c62828;font-weight:700;margin-left:2px}.required-mark[aria-hidden="true"]{user-select:none}</style>
+    <style>
+        .required-mark {
+            color: #c62828;
+            font-weight: 700;
+            margin-left: 2px
+        }
+
+        .required-mark[aria-hidden="true"] {
+            user-select: none
+        }
+    </style>
 </head>
 
 <body>
@@ -403,7 +426,8 @@
             <h2>Enter Declaration Details</h2>
 
             <div class="field">
-                <label for="transactionNo">Transaction No. <span class="required-mark" aria-hidden="true">*</span></label>
+                <label for="transactionNo">Transaction No. <span class="required-mark"
+                        aria-hidden="true">*</span></label>
                 <input id="transactionNo" type="text" required>
             </div>
 
@@ -424,7 +448,8 @@
 
             <div class="field">
                 <label for="mobile">Mobile <span class="required-mark" aria-hidden="true">*</span></label>
-                <input id="mobile" type="text" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="off" title="10-digit mobile number starting with 6, 7, 8 or 9" required>
+                <input id="mobile" type="text" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10"
+                    autocomplete="off" title="10-digit mobile number starting with 6, 7, 8 or 9" required>
             </div>
 
             <div class="two-fields">
@@ -435,8 +460,10 @@
                 </div>
 
                 <div class="field">
-                    <label for="aadhaarLast4">Aadhaar / ID (Last 4 digits) <span class="required-mark" aria-hidden="true">*</span></label>
-                    <input id="aadhaarLast4" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" title="Last 4 digits of the verified Aadhaar number" required>
+                    <label for="aadhaarLast4">Aadhaar / ID (Last 4 digits) <span class="required-mark"
+                            aria-hidden="true">*</span></label>
+                    <input id="aadhaarLast4" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
+                        autocomplete="off" title="Last 4 digits of the verified Aadhaar number" required>
                 </div>
 
             </div>
@@ -449,8 +476,10 @@
             <div class="two-fields">
 
                 <div class="field">
-                    <label for="grossWeight">Gross Weight <span class="required-mark" aria-hidden="true">*</span></label>
-                    <input id="grossWeight" type="text" inputmode="decimal" autocomplete="off" title="Positive number, e.g. 12.500" required>
+                    <label for="grossWeight">Gross Weight <span class="required-mark"
+                            aria-hidden="true">*</span></label>
+                    <input id="grossWeight" type="text" inputmode="decimal" autocomplete="off"
+                        title="Positive number, e.g. 12.500" required>
                 </div>
 
                 <div class="field">
@@ -461,8 +490,10 @@
             </div>
 
             <div class="field">
-                <label for="finalPurchaseValue">Final Purchase Value <span class="required-mark" aria-hidden="true">*</span></label>
-                <input id="finalPurchaseValue" type="text" inputmode="decimal" autocomplete="off" title="Positive number, e.g. 55000" required>
+                <label for="finalPurchaseValue">Final Purchase Value <span class="required-mark"
+                        aria-hidden="true">*</span></label>
+                <input id="finalPurchaseValue" type="text" inputmode="decimal" autocomplete="off"
+                    title="Positive number, e.g. 55000" required>
             </div>
 
             <div class="field">
@@ -641,30 +672,24 @@
 
                     <div class="signature-grid">
 
-                        <div>
-                            <div class="signature-line"></div>
-                            <div class="signature-label">Customer Signature</div>
+                        <div class="document-field signature-field">
+                            <span class="document-label">Customer Name:</span>
+                            <span class="document-value" id="printSignatureCustomer"></span>
                         </div>
 
-                        <div>
-                            <div class="signature-line" id="printSignatureName"></div>
-                            <div class="signature-label">
-                                Customer Name: <span id="printSignatureCustomer"></span>
-                            </div>
+                        <div class="document-field signature-field">
+                            <span class="document-label">Customer Signature:</span>
+                            <span class="document-value"></span>
                         </div>
 
-                        <div>
-                            <div class="signature-line" id="printStaffLine"></div>
-                            <div class="signature-label">
-                                Staff Name/ID: <span id="printStaff"></span>
-                            </div>
+                        <div class="document-field signature-field">
+                            <span class="document-label">Staff Name/ID:</span>
+                            <span class="document-value" id="printStaff"></span>
                         </div>
 
-                        <div>
-                            <div class="signature-line" id="printInvoiceLine"></div>
-                            <div class="signature-label">
-                                Transaction/Invoice No.: <span id="printInvoice"></span>
-                            </div>
+                        <div class="document-field signature-field">
+                            <span class="document-label">Transaction/Invoice No.:</span>
+                            <span class="document-value" id="printInvoice"></span>
                         </div>
 
                     </div>
