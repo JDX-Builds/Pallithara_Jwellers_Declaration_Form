@@ -235,11 +235,6 @@
                     </div>
                     <div class="form-grid">
                         <div class="form-group">
-                            <label for="customerName">Customer Name</label>
-                            <input id="customerName" name="customerName" type="text" placeholder="OCR will fill this on the Verify page">
-                            <small>You may enter the name now or confirm it after OCR completes.</small>
-                        </div>
-                        <div class="form-group">
                             <label for="mobile">Mobile Number <span class="required-mark" aria-hidden="true">*</span></label>
                             <input id="mobile" name="mobile" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="off" title="10-digit mobile number starting with 6, 7, 8 or 9" placeholder="Enter 10-digit mobile number" required>
                         </div>
@@ -280,11 +275,10 @@
 <script src="../static/js/validation.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
-    const ids = ["jewelleryType", "articleDescription", "grossWeight", "netWeight", "purity", "estimatedValue", "additionalDescription", "customerName", "mobile", "address"];
+    const ids = ["jewelleryType", "articleDescription", "grossWeight", "netWeight", "purity", "estimatedValue", "additionalDescription", "mobile", "address"];
     const fields = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
     const data = getTransactionData();
     const editedFields = new Set(data.editedFields || []);
-    if (data.customerNameManual && data.customerName) editedFields.add("customerName");
     const values = {
         jewelleryType: data.jewelleryType || "",
         articleDescription: data.articleDescription || "",
@@ -293,7 +287,6 @@ document.addEventListener("DOMContentLoaded", () => {
         purity: data.purity || "22K",
         estimatedValue: data.estimatedValue || data.finalPurchaseValue || "",
         additionalDescription: data.additionalDescription || "",
-        customerName: data.customerNameManual ? (data.customerName || "") : "",
         mobile: data.mobile || "",
         address: data.address || ""
     };
@@ -307,17 +300,13 @@ document.addEventListener("DOMContentLoaded", () => {
         estimatedValue: fields.estimatedValue?.value || "",
         finalPurchaseValue: fields.estimatedValue?.value || "",
         additionalDescription: fields.additionalDescription?.value.trim() || "",
-        customerName: fields.customerName?.value.trim() || "",
-        customerNameManual: Boolean(fields.customerName?.value.trim()),
         editedFields: Array.from(editedFields),
         mobile: PallitharaValidation.digitsOnly(fields.mobile?.value || ""),
         address: fields.address?.value.trim() || ""
     });
     ids.forEach(id => {
         fields[id]?.addEventListener("input", event => {
-            if (id === "customerName" && event.isTrusted) editedFields.add("customerName");
             saveJewellery();
-            if (id === "customerName") setTransactionData({ editedFields: Array.from(editedFields) });
         });
         fields[id]?.addEventListener("change", saveJewellery);
     });
