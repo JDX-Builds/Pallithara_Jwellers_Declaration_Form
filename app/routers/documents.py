@@ -12,7 +12,13 @@ from app.models.schemas import (
     ScanTaskStatus,
 )
 from app.models.orm_models import DeclarationRecord
-from app.services.document_service import process_scanned_document, create_declaration_record
+from app.services.branch_service import BranchNotConfiguredError
+from app.services.document_service import (
+    process_scanned_document,
+    create_declaration_record,
+    DuplicateTransactionError,
+    TransactionPrefixError,
+)
 from app.services.task_service import create_scan_task, get_scan_task, ScanQueueFullError
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -98,8 +104,17 @@ def save_declaration_record(
     Called once the employee has reviewed/confirmed both scans plus
     manually entered transaction details. Saves the final combined record.
     """
-    record = create_declaration_record(db, data)
-    return record
+    try:
+        return create_declaration_record(db, data)
+    except BranchNotConfiguredError:
+        raise HTTPException(status_code=409, detail="Branch setup is not completed")
+    except TransactionPrefixError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Transaction number must start with this branch's short form ({exc})",
+        )
+    except DuplicateTransactionError:
+        raise HTTPException(status_code=409, detail="Transaction number already exists")
 
 
 @router.get("/{record_id}", response_model=DeclarationRecordResponse)

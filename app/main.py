@@ -3,9 +3,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.models.db import Base, engine
 from app.models import orm_models
-from app.routers import documents, forms
+from app.models.migrate import run_migrations
+from app.routers import documents, forms, branch, transactions
 
 Base.metadata.create_all(bind=engine)
+run_migrations(engine, Base)
 
 app = FastAPI(title="Pallithara Jewellers - Declaration Form Backend")
 
@@ -21,6 +23,8 @@ app.add_middleware(
 
 app.include_router(documents.router)
 app.include_router(forms.router)
+app.include_router(branch.router)
+app.include_router(transactions.router)
 
 
 @app.get("/")
