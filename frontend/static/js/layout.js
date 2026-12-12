@@ -182,7 +182,13 @@ function setupHeader() {
             "KYC Declaration",
 
         records:
-            "Customers & Records"
+            "Customers & Records",
+
+        admin:
+            "Admin",
+
+        "admin-login":
+            "Admin Login"
     };
 
 
@@ -208,4 +214,71 @@ function setupHeader() {
 
     document.title =
         pageName + " | Jewellery Management";
+
+    setupProfileMenu();
+}
+
+/* ---------- Admin profile menu (top bar) ---------- */
+// Session is written by admin-login.html: { token, username, name, expiresAt }.
+// This only decides what the menu shows; the backend is what really enforces access.
+function getAdminSession() {
+    try {
+        const s = JSON.parse(sessionStorage.getItem("pallitharaAdmin") || "null");
+        if (s && s.token && (!s.expiresAt || s.expiresAt > Date.now())) return s;
+    } catch (error) { /* ignore */ }
+    return null;
+}
+
+function setupProfileMenu() {
+    const btn = document.getElementById("profile-btn");
+    const menu = document.getElementById("profile-dropdown");
+    const label = document.getElementById("profile-label");
+    if (!btn || !menu || !label) return;
+
+    const session = getAdminSession();
+    menu.innerHTML = "";
+
+    if (session) {
+        label.textContent = session.name || session.username || "Admin";
+        const head = document.createElement("div");
+        head.className = "profile-head";
+        head.innerHTML = "<small>Signed in as</small><strong></strong>";
+        head.querySelector("strong").textContent = session.name || session.username || "Admin";
+        const page = document.createElement("a");
+        page.href = "admin.html";
+        page.textContent = "Admin Page";
+        const out = document.createElement("button");
+        out.type = "button";
+        out.textContent = "Logout";
+        out.addEventListener("click", () => {
+            if (window.PallitharaAPI && window.PallitharaAPI.adminLogout) {
+                window.PallitharaAPI.adminLogout();
+                return;
+            }
+            sessionStorage.removeItem("pallitharaAdmin");
+            window.location.href = "admin-login.html";
+        });
+        menu.append(head, page, out);
+    } else {
+        label.textContent = "Admin";
+        const login = document.createElement("a");
+        login.href = "admin-login.html";
+        login.textContent = "Admin Login";
+        menu.append(login);
+    }
+
+    const setOpen = open => {
+        menu.hidden = !open;
+        btn.setAttribute("aria-expanded", String(open));
+    };
+    btn.addEventListener("click", event => {
+        event.stopPropagation();
+        setOpen(menu.hidden);
+    });
+    document.addEventListener("click", event => {
+        if (!event.target.closest("#profile-menu")) setOpen(false);
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") setOpen(false);
+    });
 }

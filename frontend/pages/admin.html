@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin</title>
+    <link rel="stylesheet" href="../static/css/layout.css">
+    <link rel="stylesheet" href="../static/css/style.css">
+    <link rel="stylesheet" href="../static/css/admin.css">
+    <!-- <script>
+        // Page guard: no admin session -> login. (The backend enforces the real security.)
+        try {
+            const s = JSON.parse(sessionStorage.getItem("pallitharaAdmin") || "null");
+            if (!s || !s.token || (s.expiresAt && s.expiresAt <= Date.now())) throw new Error("no session");
+        } catch (e) { window.location.replace("admin-login.html"); }
+    </script>
+-->
+</head>
+<body>
+    <div id="sidebar-container"></div>
+    <div class="main-wrapper">
+        <div id="header-container"></div>
+        <main class="page-content admin-stack">
+
+            <div class="page-title admin-title">
+                <div><h1>Admin</h1><p>Gold prices and branches at a glance.</p></div>
+                <button type="button" class="secondary-btn" id="adminLogoutBtn">⇥ Logout</button>
+            </div>
+
+            <div class="banner" id="pendingBanner" hidden></div>
+
+            <!-- FRONT: current price + send selling price -->
+            <div class="admin-grid">
+                <section class="card" aria-labelledby="currentTitle">
+                    <div class="card-header">
+                        <div><h2 id="currentTitle">Current Gold Price</h2><p>Today's market rate</p></div>
+                        <button type="button" class="secondary-btn" id="refreshRatesBtn">Refresh</button>
+                    </div>
+                    <div class="price-tiles" id="currentTiles"></div>
+                    <div class="card-foot" id="currentFoot">Loading rates…</div>
+                </section>
+
+                <section class="card" aria-labelledby="sendTitle">
+                    <div class="card-header">
+                        <div><h2 id="sendTitle">Send Selling Price</h2><p>Goes to every branch · ₹ per gram</p></div>
+                    </div>
+                    <form id="sendForm" novalidate>
+                        <div class="send-grid">
+                            <div class="admin-field"><label for="sell-24K">24K Gold</label><input id="sell-24K" type="number" inputmode="decimal" min="0" step="0.01" placeholder="₹ per gram"><small id="pav-24K">—</small></div>
+                            <div class="admin-field"><label for="sell-22K">22K Gold</label><input id="sell-22K" type="number" inputmode="decimal" min="0" step="0.01" placeholder="₹ per gram"><small id="pav-22K">—</small></div>
+                            <div class="admin-field"><label for="sell-18K">18K Gold</label><input id="sell-18K" type="number" inputmode="decimal" min="0" step="0.01" placeholder="₹ per gram"><small id="pav-18K">—</small></div>
+                        </div>
+                        <div class="send-actions">
+                            <button type="submit" class="primary-btn" id="sendBtn">Send to all branches</button>
+                            <span class="admin-msg" id="sendMsg" role="status"></span>
+                        </div>
+                    </form>
+                </section>
+            </div>
+
+            <!-- Today summary -->
+            <div class="stat-strip">
+                <div class="stat"><span>Transactions today</span><strong id="stCount">—</strong></div>
+                <div class="stat"><span>Total purchase value today</span><strong id="stValue">—</strong></div>
+                <div class="stat"><span>Total weight today</span><strong id="stWeight">—</strong></div>
+            </div>
+
+            <!-- Option cards -->
+            <h2 class="section-q">What would you like to open?</h2>
+            <div class="option-cards" id="optionCards">
+                <button type="button" class="option-card" data-view="transactions"><span class="oc-icon">🧾</span><strong>Transactions</strong><small>Search, filter and export</small><span class="oc-badge" id="ocTransactions"></span></button>
+                <button type="button" class="option-card" data-view="branches"><span class="oc-icon">🏬</span><strong>Branches</strong><small>Status, add and edit</small><span class="oc-badge" id="ocBranches"></span></button>
+                <button type="button" class="option-card" data-view="rates"><span class="oc-icon">💰</span><strong>Price History</strong><small>Last 5 prices sent</small><span class="oc-badge" id="ocRates"></span></button>
+                <button type="button" class="option-card" data-view="audit"><span class="oc-icon">🛡️</span><strong>Audit Log</strong><small>Logins and changes</small><span class="oc-badge" id="ocAudit"></span></button>
+            </div>
+
+            <!-- Transactions -->
+            <section class="card view" id="view-transactions">
+                <div class="card-header">
+                    <div><h2>Latest Transactions <span class="count-chip" id="txnCount">0</span></h2><p>Newest first, from all branches</p></div>
+                    <button type="button" class="secondary-btn" id="exportBtn">⬇ Export CSV</button>
+                </div>
+                <div class="filter-bar">
+                    <div class="filter-field"><label for="fSearch">Search</label><input id="fSearch" type="search" placeholder="Customer, mobile, transaction ID, article"></div>
+                    <div class="filter-field"><label for="fBranch">Branch</label><select id="fBranch"><option value="">All branches</option></select></div>
+                    <div class="filter-field"><label for="fFrom">From</label><input id="fFrom" type="date"></div>
+                    <div class="filter-field"><label for="fTo">To</label><input id="fTo" type="date"></div>
+                    <button type="button" class="secondary-btn" id="fClear">Clear</button>
+                </div>
+                <div class="quick-ranges" id="quickRanges">
+                    <button type="button" data-days="0">Today</button>
+                    <button type="button" data-days="6">Last 7 days</button>
+                    <button type="button" data-days="29">Last 30 days</button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead><tr><th>Transaction ID</th><th>Date</th><th>Branch</th><th>Customer</th><th>Mobile</th><th>Article</th><th class="num">Weight (g)</th><th>Purity</th><th class="num">Amount</th><th>Staff</th></tr></thead>
+                        <tbody id="txnBody"></tbody>
+                    </table>
+                </div>
+                <div class="table-foot"><span id="txnShowing"></span><button type="button" class="secondary-btn" id="loadMoreBtn" hidden>Load more</button></div>
+            </section>
+
+            <!-- Branches -->
+            <section class="card view" id="view-branches" hidden>
+                <div class="card-header">
+                    <div><h2>Branches <span class="count-chip" id="branchCount">0</span></h2><p>Online means seen in the last 5 minutes</p></div>
+                    <button type="button" class="primary-btn" id="addBranchBtn">+ Add branch</button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead><tr><th>Branch</th><th>Short Form</th><th>Status</th><th>Latest Price</th><th></th></tr></thead>
+                        <tbody id="branchBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Price history -->
+            <section class="card view" id="view-rates" hidden>
+                <div class="card-header"><div><h2>Price History</h2><p>Last 5 selling prices sent (₹ per gram)</p></div></div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead><tr><th>Sent</th><th>Sent by</th><th class="num">24K</th><th class="num">22K</th><th class="num">18K</th><th>Received by</th><th></th></tr></thead>
+                        <tbody id="rateBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Audit log -->
+            <section class="card view" id="view-audit" hidden>
+                <div class="card-header">
+                    <div><h2>Audit Log</h2><p>Admin logins, price changes and branch edits</p></div>
+                    <select id="auditType" class="audit-filter" aria-label="Filter audit log">
+                        <option value="">All activity</option><option value="login">Logins</option>
+                        <option value="rate">Price changes</option><option value="branch">Branch edits</option>
+                    </select>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Details</th></tr></thead>
+                        <tbody id="auditBody"></tbody>
+                    </table>
+                </div>
+                <div class="table-foot"><span id="auditShowing"></span><button type="button" class="secondary-btn" id="auditMoreBtn" hidden>Load more</button></div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Confirm sending the price -->
+    <dialog id="confirmDlg" class="admin-dialog">
+        <h3>Send this selling price?</h3>
+        <div id="confirmBody"></div>
+        <div class="dlg-actions"><button type="button" class="secondary-btn" id="confirmNo">Cancel</button><button type="button" class="primary-btn" id="confirmYes">Yes, send to all</button></div>
+    </dialog>
+
+    <!-- Add / edit branch -->
+    <dialog id="branchDlg" class="admin-dialog">
+        <form id="branchForm" novalidate>
+            <h3 id="branchDlgTitle">Add branch</h3>
+            <div class="admin-field"><label for="bName">Branch name</label><input id="bName" type="text" maxlength="100" autocomplete="off"></div>
+            <div class="admin-field"><label for="bShort">Short form (2–6 capital letters)</label><input id="bShort" type="text" maxlength="6" autocomplete="off"><small id="bShortHint"></small></div>
+            <div class="admin-msg" id="branchMsg" role="alert"></div>
+            <div class="dlg-actions"><button type="button" class="secondary-btn" id="branchCancel">Cancel</button><button type="submit" class="primary-btn" id="branchSave">Save</button></div>
+        </form>
+    </dialog>
+
+    <!-- app-config.js is intentionally not loaded: admin pages do not need a branch setup. -->
+    <script src="../static/js/api.js"></script>
+    <script src="../static/js/layout.js"></script>
+    <script src="../static/js/admin.js"></script>
+</body>
+</html>

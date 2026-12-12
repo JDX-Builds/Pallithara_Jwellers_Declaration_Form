@@ -162,7 +162,109 @@
         return parseResponse(response);
     }
 
+    /* ---------------- Admin APIs (see ADMIN_BACKEND_REPORT.md) ---------------- */
+    const ADMIN_KEY = "pallitharaAdmin";
+
+    function getAdminSession() {
+        try {
+            const s = JSON.parse(sessionStorage.getItem(ADMIN_KEY) || "null");
+            if (s && s.token && (!s.expiresAt || s.expiresAt > Date.now())) return s;
+        } catch { /* ignore */ }
+        return null;
+    }
+
+    function clearAdminSession() {
+        sessionStorage.removeItem(ADMIN_KEY);
+    }
+
+    async function adminRequest(path, options = {}) {
+        const session = getAdminSession();
+        if (!session) {
+            window.location.href = "admin-login.html";
+            throw new Error("Please log in as admin.");
+        }
+        const headers = { ...(options.headers || {}), Authorization: `Bearer ${session.token}` };
+        const response = await fetch(buildUrl(path), { ...options, headers });
+        try {
+            return await parseResponse(response);
+        } catch (error) {
+            // Expired or rejected token: force a fresh login.
+            if (error.status === 401) {
+                clearAdminSession();
+                window.location.href = "admin-login.html";
+            }
+            throw error;
+        }
+    }
+
+    async function adminLogin(username, password) {
+        const response = await fetch(buildUrl("/admin/login"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password })
+        });
+        const body = await parseResponse(response);
+        const seconds = Number(body.expires_in) || 3600;
+        const admin = body.admin || {};
+        sessionStorage.setItem(ADMIN_KEY, JSON.stringify({
+            token: body.access_token,
+            username: admin.username || username,
+            name: admin.name || "",
+            expiresAt: Date.now() + seconds * 1000
+        }));
+        return body;
+    }
+
+    function getAdminTransactions(params) {
+        const query = new URLSearchParams();
+        Object.entries(params || {}).forEach(([key, value]) => {
+            if (value !== "" && value != null) query.set(key, value);
+        });
+        return adminRequest(`/admin/transactions?${query.toString()}`);
+    }
+
+    function getAdminBranches() {
+        return adminRequest("/admin/branches");
+    }
+
+    function sendSellingPrice(rates) {
+        return adminRequest("/admin/rates/selling", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ rates, apply_to: "all" })
+        });
+    }
+
+    async function adminLogout() {
+        // Tell the backend (best effort), then always clear the local session.
+        try { await adminRequest("/admin/logout", { method: "POST" }); } catch { /* ignore */ }
+        clearAdminSession();
+        window.location.href = "admin-login.html";
+    }
+
+    const getAdminSummary = () => adminRequest("/admin/summary");
+    const getRateHistory = (limit = 5) => adminRequest(`/admin/rates/history?limit=${limit}`);
+    const getAuditLog = (params) => adminRequest(`/admin/audit?${new URLSearchParams(params).toString()}`);
+    const createBranch = (name, short_form) => adminRequest("/admin/branches", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, short_form })
+    });
+    const updateBranch = (id, name, short_form) => adminRequest(`/admin/branches/${encodeURIComponent(id)}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, short_form })
+    });
+
     window.PallitharaAPI = {
+        adminLogout,
+        getAdminSummary,
+        getRateHistory,
+        getAuditLog,
+        createBranch,
+        updateBranch,
+        getAdminSession,
+        clearAdminSession,
+        adminLogin,
+        getAdminTransactions,
+        getAdminBranches,
+        sendSellingPrice,
         API_BASE_URL,
         scanDocument,
         startDocumentScan,

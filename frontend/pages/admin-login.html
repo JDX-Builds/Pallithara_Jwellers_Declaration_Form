@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login</title>
+    <link rel="stylesheet" href="../static/css/layout.css">
+    <link rel="stylesheet" href="../static/css/style.css">
+    <link rel="stylesheet" href="../static/css/admin.css">
+</head>
+<body>
+
+    <div id="sidebar-container"></div>
+
+    <div class="main-wrapper">
+        <div id="header-container"></div>
+
+        <main class="page-content">
+            <div class="admin-login-wrap">
+                <form class="login-card" id="adminLoginForm" novalidate>
+                    <h2>Admin Login</h2>
+                    <p class="login-subtitle">Sign in with your admin username and password.</p>
+
+                    <div class="admin-field">
+                        <label for="adminUsername">Username</label>
+                        <input id="adminUsername" type="text" autocomplete="username" required>
+                    </div>
+
+                    <div class="admin-field">
+                        <label for="adminPassword">Password</label>
+                        <input id="adminPassword" type="password" autocomplete="current-password" required>
+                    </div>
+
+                    <div class="admin-msg" id="adminLoginMsg" role="alert"></div>
+
+                    <button type="submit" class="primary-btn" id="adminLoginBtn">Login</button>
+                    <p class="login-footer">Authorised administrators only.</p>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- app-config.js is intentionally not loaded: admin pages do not need a branch setup. -->
+    <script src="../static/js/api.js"></script>
+    <script src="../static/js/layout.js"></script>
+    <script>
+        (function () {
+            // Already signed in -> go straight to the admin page.
+            if (window.PallitharaAPI.getAdminSession()) {
+                window.location.replace("admin.html");
+                return;
+            }
+
+            const form = document.getElementById("adminLoginForm");
+            const msg = document.getElementById("adminLoginMsg");
+            const btn = document.getElementById("adminLoginBtn");
+
+            form.addEventListener("submit", async event => {
+                event.preventDefault();
+                const username = document.getElementById("adminUsername").value.trim();
+                const password = document.getElementById("adminPassword").value;
+                msg.textContent = "";
+                if (!username || !password) {
+                    msg.textContent = "Enter both username and password.";
+                    return;
+                }
+                btn.disabled = true;
+                btn.textContent = "Signing in…";
+                try {
+                    await window.PallitharaAPI.adminLogin(username, password);
+                    window.location.href = "admin.html";
+                } catch (error) {
+                    // 401/403 = wrong credentials; anything else = server problem.
+                    msg.textContent = (error.status === 401 || error.status === 403)
+                        ? "Incorrect username or password."
+                        : (error.status ? error.message : "Cannot reach the server. Please try again.");
+                    document.getElementById("adminPassword").value = "";
+                    btn.disabled = false;
+                    btn.textContent = "Login";
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
