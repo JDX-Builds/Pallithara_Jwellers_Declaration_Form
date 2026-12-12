@@ -399,6 +399,11 @@
     </style>
 
     <style>
+        .field-note { display: block; margin-top: 4px; font-size: 11px; color: #667085; }
+        #transactionNo, #branch, #shortForm { background: #f4f6f9; color: #21385d; font-weight: 600; cursor: not-allowed; }
+    </style>
+
+    <style>
         .required-mark {
             color: #c62828;
             font-weight: 700;
@@ -428,7 +433,9 @@
             <div class="field">
                 <label for="transactionNo">Transaction No. <span class="required-mark"
                         aria-hidden="true">*</span></label>
-                <input id="transactionNo" type="text" required>
+                <input id="transactionNo" type="text" required readonly
+                    title="Generated automatically: short form + number">
+                <small class="field-note">Generated automatically (short form + number).</small>
             </div>
 
             <div class="field">
@@ -438,7 +445,14 @@
 
             <div class="field">
                 <label for="branch">Branch <span class="required-mark" aria-hidden="true">*</span></label>
-                <input id="branch" type="text" required>
+                <input id="branch" type="text" required readonly
+                    title="Set during the one-time branch setup">
+            </div>
+
+            <div class="field">
+                <label for="shortForm">Short Form</label>
+                <input id="shortForm" type="text" readonly
+                    title="Set during the one-time branch setup">
             </div>
 
             <div class="field">
@@ -702,6 +716,7 @@
 
     </main>
 
+    <script src="../static/js/app-config.js"></script>
     <script src="../static/js/api.js"></script>
     <script src="../static/js/transaction-state.js"></script>
     <script src="../static/js/validation.js"></script>
@@ -762,15 +777,21 @@
                 return value;
             }
 
-            // Default branch name configured on the Settings page (stored in this browser).
+            // Branch, short form and transaction number come from the one-time
+            // setup window (app-config.js). They are read-only on this page.
+            const Config = window.PallitharaConfig;
+            const setup = (Config && Config.getConfig()) || { branchName: "", shortForm: "" };
+
             function settingsBranch() {
-                try {
-                    const settings = JSON.parse(localStorage.getItem("pallitharaSettings") || "{}");
-                    return String(settings.branchName || "").trim();
-                } catch (error) {
-                    console.warn("Could not read branch settings:", error);
-                    return "";
-                }
+                return setup.branchName;
+            }
+
+            // Keep a transaction number only if it belongs to this branch's short form;
+            // otherwise issue the next one (shortForm + number, e.g. KNR1001).
+            function currentTransactionNo(data) {
+                const existing = String(data.transactionNo || "");
+                if (existing && setup.shortForm && existing.startsWith(setup.shortForm)) return existing;
+                return Config ? Config.peekNextTransactionNo() : "";
             }
 
             function fillFromTransaction() {
@@ -778,9 +799,9 @@
                 const data = getData();
 
                 const values = {
-                    transactionNo: data.transactionNo || data.invoiceNo || "",
+                    transactionNo: currentTransactionNo(data),
                     date: data.date || data.transactionDate || "",
-                    branch: data.branch || settingsBranch(),
+                    branch: settingsBranch(),
                     customerName: data.customerName || "",
                     mobile: data.mobile || "",
                     pan: data.panNumber || data.pan || (data.ocrResult && data.ocrResult.pan_number) || "",
@@ -793,7 +814,7 @@
                     purity: data.purity || "",
                     finalPurchaseValue: data.finalPurchaseValue || data.estimatedValue || "",
                     staffNameId: data.staffNameId || "",
-                    invoiceNo: data.invoiceNo || data.transactionNo || ""
+                    invoiceNo: data.invoiceNo || currentTransactionNo(data)
                 };
 
                 ids.forEach(id => {
@@ -806,6 +827,11 @@
                         field.value = values[id];
                     }
                 });
+
+                // Read-only fields always show the authoritative values.
+                document.getElementById("branch").value = values.branch;
+                document.getElementById("transactionNo").value = values.transactionNo;
+                document.getElementById("shortForm").value = setup.shortForm;
 
                 applyVerifiedAadhaarLast4();
                 updatePreview(false);
@@ -916,6 +942,25 @@
             fillFromTransaction();
             setCurrentDeclarationDate();
 
+            // Continue numbering from records already saved in the backend
+            // (e.g. made on another computer). Failure is harmless: the local counter is used.
+            (async function syncTransactionCounter() {
+                if (!Config || !window.PallitharaAPI) return;
+                try {
+                    const result = await PallitharaAPI.getDeclarationRecords();
+                    const list = Array.isArray(result) ? result : (result.items || result.records || []);
+                    Config.syncCounterFromRecords(list.map(r => r.transaction_no));
+                    const field = document.getElementById("transactionNo");
+                    const next = Config.peekNextTransactionNo();
+                    if (!recordSaved && field && field.value !== next && !getData().transactionNo) {
+                        field.value = next;
+                        updatePreview(false);
+                    }
+                } catch (error) {
+                    console.warn("Could not sync transaction counter:", error);
+                }
+            })();
+
 
             function buildSavePayload() {
                 const data = getData();
@@ -948,6 +993,8 @@
                         ? data.confidenceScores
                         : scores,
                     transaction_no: document.getElementById("transactionNo").value.trim() || null,
+                    branch: document.getElementById("branch").value.trim() || null,
+                    short_form: setup.shortForm || null,
                     mobile: document.getElementById("mobile").value.trim() || null,
                     article_description: document.getElementById("articleDescription").value.trim() || null,
                     gross_weight: document.getElementById("grossWeight").value.trim() || null,
@@ -1082,6 +1129,8 @@
                     }
 
                     recordSaved = true;
+                    // The number is now used: the next declaration gets +1.
+                    if (Config) Config.commitTransactionNo(payload.transaction_no);
                     status.textContent = `Record #${record.id} saved successfully. It should now appear in History / Records.`;
                     lockEditor();
                     // The transaction is finished: clear it so nothing carries over to the next customer.
@@ -1111,6 +1160,8 @@
                 // Restore the defaults (branch from Settings, today's date).
                 const branchField = document.getElementById("branch");
                 if (branchField) branchField.value = settingsBranch();
+                document.getElementById("transactionNo").value = Config ? Config.peekNextTransactionNo() : "";
+                document.getElementById("shortForm").value = setup.shortForm;
                 setCurrentDeclarationDate();
 
                 applyVerifiedAadhaarLast4();

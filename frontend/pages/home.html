@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home</title>
+    <link rel="stylesheet" href="../static/css/layout.css">
+    <link rel="stylesheet" href="../static/css/style.css">
+    <link rel="stylesheet" href="../static/css/home.css">
+</head>
+<body>
+
+    <div id="sidebar-container"></div>
+
+    <div class="main-wrapper">
+        <div id="header-container"></div>
+
+        <main class="page-content">
+
+            <div class="page-title">
+                <h1>Home</h1>
+                <p>Today's gold rates at a glance.</p>
+            </div>
+
+            <div class="home-panels">
+
+                <!-- 1. To be set later -->
+                <section class="home-panel" aria-labelledby="panelOneTitle">
+                    <div class="home-panel-head">
+                        <h2 id="panelOneTitle">Reserved</h2>
+                        <p>This section will be set later.</p>
+                    </div>
+                    <div class="home-placeholder">
+                        <strong>Coming soon</strong>
+                        <span>Content for this section will be decided later.</span>
+                    </div>
+                </section>
+
+                <!-- 2. Current gold price (actual market rate) -->
+                <section class="home-panel" aria-labelledby="panelTwoTitle">
+                    <div class="home-panel-head">
+                        <h2 id="panelTwoTitle">Current Gold Price</h2>
+                        <p>The actual market rate of gold.</p>
+                    </div>
+                    <div class="rate-list">
+                    <div class="rate-field">
+                        <div class="rate-field-top"><span class="rate-karat">24K Gold</span><span class="rate-purity">99.9% pure</span></div>
+                        <div class="rate-values">
+                            <div class="rate-value"><label for="current-24K-gram">Per gram</label><output id="current-24K-gram" class="empty">—</output></div>
+                            <div class="rate-value"><label for="current-24K-pavan">Per pavan (8 g)</label><output id="current-24K-pavan" class="empty">—</output></div>
+                        </div>
+                    </div>
+                    <div class="rate-field">
+                        <div class="rate-field-top"><span class="rate-karat">22K Gold</span><span class="rate-purity">91.6% pure</span></div>
+                        <div class="rate-values">
+                            <div class="rate-value"><label for="current-22K-gram">Per gram</label><output id="current-22K-gram" class="empty">—</output></div>
+                            <div class="rate-value"><label for="current-22K-pavan">Per pavan (8 g)</label><output id="current-22K-pavan" class="empty">—</output></div>
+                        </div>
+                    </div>
+                    <div class="rate-field">
+                        <div class="rate-field-top"><span class="rate-karat">18K Gold</span><span class="rate-purity">75.0% pure</span></div>
+                        <div class="rate-values">
+                            <div class="rate-value"><label for="current-18K-gram">Per gram</label><output id="current-18K-gram" class="empty">—</output></div>
+                            <div class="rate-value"><label for="current-18K-pavan">Per pavan (8 g)</label><output id="current-18K-pavan" class="empty">—</output></div>
+                        </div>
+                    </div>
+                    </div>
+                    <div class="home-panel-foot" id="currentFoot">Loading rates…</div>
+                </section>
+
+                <!-- 3. Selling price -->
+                <section class="home-panel" aria-labelledby="panelThreeTitle">
+                    <div class="home-panel-head">
+                        <h2 id="panelThreeTitle">Selling Price</h2>
+                        <p>The rate at which gold is sold.</p>
+                    </div>
+                    <div class="rate-list">
+                    <div class="rate-field">
+                        <div class="rate-field-top"><span class="rate-karat">24K Gold</span><span class="rate-purity">99.9% pure</span></div>
+                        <div class="rate-values">
+                            <div class="rate-value"><label for="selling-24K-gram">Per gram</label><output id="selling-24K-gram" class="empty">—</output></div>
+                            <div class="rate-value"><label for="selling-24K-pavan">Per pavan (8 g)</label><output id="selling-24K-pavan" class="empty">—</output></div>
+                        </div>
+                    </div>
+                    <div class="rate-field">
+                        <div class="rate-field-top"><span class="rate-karat">22K Gold</span><span class="rate-purity">91.6% pure</span></div>
+                        <div class="rate-values">
+                            <div class="rate-value"><label for="selling-22K-gram">Per gram</label><output id="selling-22K-gram" class="empty">—</output></div>
+                            <div class="rate-value"><label for="selling-22K-pavan">Per pavan (8 g)</label><output id="selling-22K-pavan" class="empty">—</output></div>
+                        </div>
+                    </div>
+                    <div class="rate-field">
+                        <div class="rate-field-top"><span class="rate-karat">18K Gold</span><span class="rate-purity">75.0% pure</span></div>
+                        <div class="rate-values">
+                            <div class="rate-value"><label for="selling-18K-gram">Per gram</label><output id="selling-18K-gram" class="empty">—</output></div>
+                            <div class="rate-value"><label for="selling-18K-pavan">Per pavan (8 g)</label><output id="selling-18K-pavan" class="empty">—</output></div>
+                        </div>
+                    </div>
+                    </div>
+                    <div class="home-panel-foot" id="sellingFoot">Loading rates…</div>
+                </section>
+
+            </div>
+
+        </main>
+    </div>
+
+    <script src="../static/js/app-config.js"></script>
+    <script src="../static/js/api.js"></script>
+    <script src="../static/js/layout.js"></script>
+    <script src="../static/js/rates.js"></script>
+
+</body>
+</html>

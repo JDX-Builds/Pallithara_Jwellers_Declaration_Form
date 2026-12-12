@@ -159,6 +159,8 @@ function setupHeader() {
 
     const pageNames = {
 
+        home: "Home",
+
         dashboard: "Dashboard",
 
         "new-customer":
@@ -180,11 +182,7 @@ function setupHeader() {
             "KYC Declaration",
 
         records:
-            "Customers & Records",
-
-        settings:
-            "Settings"
-
+            "Customers & Records"
     };
 
 
@@ -194,6 +192,14 @@ function setupHeader() {
 
     const breadcrumb =
         document.getElementById("breadcrumb-page");
+
+    // Show the branch (set once in the first-run window) in the header.
+    const chip = document.getElementById("branch-chip");
+    const config = window.PallitharaConfig && window.PallitharaConfig.getConfig();
+    if (chip && config) {
+        chip.textContent = config.branchName + " · " + config.shortForm;
+        chip.hidden = false;
+    }
 
     if (breadcrumb) {
         breadcrumb.textContent = pageName;

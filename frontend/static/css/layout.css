@@ -335,3 +335,28 @@ body.sidebar-collapsed .main-wrapper {
         padding: 20px;
     }
 }
+
+/* BRANCH CHIP (header) */
+.branch-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    margin-right: 10px;
+    border-radius: 999px;
+    background: #f4f6f9;
+    border: 1px solid var(--pallithara-border);
+    color: var(--pallithara-navy-dark);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.branch-chip[hidden] {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .branch-chip {
+        display: none;
+    }
+}

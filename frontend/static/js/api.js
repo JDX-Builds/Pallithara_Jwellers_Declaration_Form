@@ -156,6 +156,12 @@
         return true;
     }
 
+    // Gold rates shown on the Home page (backend endpoint documented in the handoff report).
+    async function getGoldRates() {
+        const response = await fetch(buildUrl("/rates/gold"));
+        return parseResponse(response);
+    }
+
     window.PallitharaAPI = {
         API_BASE_URL,
         scanDocument,
@@ -164,6 +170,7 @@
         saveDeclarationRecord,
         getDeclarationRecords,
         getDeclarationRecord,
-        downloadDeclarationPdf
+        downloadDeclarationPdf,
+        getGoldRates
     };
 })();
