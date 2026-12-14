@@ -100,6 +100,28 @@
         return parseResponse(response);
     }
 
+    // Preview of the number the next save will get. NOT reserved: the real number
+    // is issued by the server in the save response (POST /documents/).
+    async function getNextTransactionNo() {
+        const response = await fetch(buildUrl("/transactions/next-number"));
+        return parseResponse(response);
+    }
+
+    // One-time branch setup lives on the server (404 until it has been done).
+    async function getBranchSettings() {
+        const response = await fetch(buildUrl("/settings/branch"));
+        return parseResponse(response);
+    }
+
+    async function setupBranch(branchName, shortForm) {
+        const response = await fetch(buildUrl("/settings/branch"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ branch_name: branchName, short_form: shortForm })
+        });
+        return parseResponse(response);
+    }
+
     async function getDeclarationRecords() {
         const response = await fetch(buildUrl("/documents/"));
         return parseResponse(response);
@@ -270,6 +292,9 @@
         startDocumentScan,
         getDocumentScanStatus,
         saveDeclarationRecord,
+        getNextTransactionNo,
+        getBranchSettings,
+        setupBranch,
         getDeclarationRecords,
         getDeclarationRecord,
         downloadDeclarationPdf,

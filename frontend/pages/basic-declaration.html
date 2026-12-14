@@ -399,8 +399,22 @@
     </style>
 
     <style>
-        .field-note { display: block; margin-top: 4px; font-size: 11px; color: #667085; }
-        #transactionNo, #branch, #shortForm { background: #f4f6f9; color: #21385d; font-weight: 600; cursor: not-allowed; }
+        .field-note {
+            display: block;
+            margin-top: 4px;
+            font-size: 11px;
+            color: #667085;
+        }
+
+        #transactionNo,
+        #invoiceNo,
+        #branch,
+        #shortForm {
+            background: #f4f6f9;
+            color: #21385d;
+            font-weight: 600;
+            cursor: not-allowed;
+        }
     </style>
 
     <style>
@@ -445,14 +459,12 @@
 
             <div class="field">
                 <label for="branch">Branch <span class="required-mark" aria-hidden="true">*</span></label>
-                <input id="branch" type="text" required readonly
-                    title="Set during the one-time branch setup">
+                <input id="branch" type="text" required readonly title="Set during the one-time branch setup">
             </div>
 
             <div class="field">
                 <label for="shortForm">Short Form</label>
-                <input id="shortForm" type="text" readonly
-                    title="Set during the one-time branch setup">
+                <input id="shortForm" type="text" readonly title="Set during the one-time branch setup">
             </div>
 
             <div class="field">
@@ -466,7 +478,7 @@
                     autocomplete="off" title="10-digit mobile number starting with 6, 7, 8 or 9" required>
             </div>
 
-            <div class="two-fields">
+            
 
                 <div class="field">
                     <label for="pan">PAN</label>
@@ -480,7 +492,7 @@
                         autocomplete="off" title="Last 4 digits of the verified Aadhaar number" required>
                 </div>
 
-            </div>
+            
 
             <div class="field">
                 <label for="articleDescription">Article Description</label>
@@ -513,11 +525,6 @@
             <div class="field">
                 <label for="staffNameId">Staff Name / ID <span class="required-mark" aria-hidden="true">*</span></label>
                 <input id="staffNameId" type="text" required>
-            </div>
-
-            <div class="field">
-                <label for="invoiceNo">Transaction / Invoice No.</label>
-                <input id="invoiceNo" type="text">
             </div>
 
             <div class="button-row">
@@ -635,7 +642,6 @@
 
                         <div class="document-field">
                             <span class="document-label">Final Purchase Value:</span>
-                            <span>₹</span>
                             <span class="document-value" id="printValue"></span>
                         </div>
 
@@ -741,7 +747,6 @@
                 "purity",
                 "finalPurchaseValue",
                 "staffNameId",
-                "invoiceNo"
             ];
 
             const printMap = {
@@ -786,12 +791,36 @@
                 return setup.branchName;
             }
 
-            // Keep a transaction number only if it belongs to this branch's short form;
-            // otherwise issue the next one (shortForm + number, e.g. KNR1001).
-            function currentTransactionNo(data) {
-                const existing = String(data.transactionNo || "");
-                if (existing && setup.shortForm && existing.startsWith(setup.shortForm)) return existing;
-                return Config ? Config.peekNextTransactionNo() : "";
+            // The number on screen before saving is only a PREVIEW. It comes from
+            // GET /transactions/next-number (the server's counter). The browser's own
+            // counter is used only if the server cannot be reached. The number that is
+            // stored and printed is always the one in the save response.
+            let serverPreviewNo = "";
+
+            function currentTransactionNo() {
+                return serverPreviewNo || (Config ? Config.peekNextTransactionNo() : "");
+            }
+
+            // Show a number in the read-only fields and in the printable copy.
+            function showTransactionNo(value) {
+                document.getElementById("transactionNo").value = value;
+                updatePreview(false);   // also refreshes printTransactionNo and printInvoice
+            }
+
+            async function refreshPreviewNumber() {
+                if (recordSaved || !window.PallitharaAPI || !PallitharaAPI.getNextTransactionNo) return;
+                const status = document.getElementById("saveDeclarationStatus");
+                try {
+                    const result = await PallitharaAPI.getNextTransactionNo();
+                    if (recordSaved || !result || !result.transaction_no) return;
+                    serverPreviewNo = result.transaction_no;
+                    showTransactionNo(serverPreviewNo);
+                } catch (error) {
+                    console.warn("Could not get the next transaction number:", error);
+                    if (status && !recordSaved) {
+                        status.textContent = "Preview number only: could not reach the server. The server issues the final number when you save.";
+                    }
+                }
             }
 
             function fillFromTransaction() {
@@ -799,7 +828,7 @@
                 const data = getData();
 
                 const values = {
-                    transactionNo: currentTransactionNo(data),
+                    transactionNo: currentTransactionNo(),
                     date: data.date || data.transactionDate || "",
                     branch: settingsBranch(),
                     customerName: data.customerName || "",
@@ -814,7 +843,6 @@
                     purity: data.purity || "",
                     finalPurchaseValue: data.finalPurchaseValue || data.estimatedValue || "",
                     staffNameId: data.staffNameId || "",
-                    invoiceNo: data.invoiceNo || currentTransactionNo(data)
                 };
 
                 ids.forEach(id => {
@@ -832,6 +860,8 @@
                 document.getElementById("branch").value = values.branch;
                 document.getElementById("transactionNo").value = values.transactionNo;
                 document.getElementById("shortForm").value = setup.shortForm;
+                const txnValue = document.getElementById("transactionNo").value.trim();
+                document.getElementById("printInvoice").textContent = txnValue;
 
                 applyVerifiedAadhaarLast4();
                 updatePreview(false);
@@ -905,7 +935,8 @@
                 if (recordSaved) return;   // transaction already finished and cleared
 
                 setTransactionData({
-                    transactionNo: document.getElementById("transactionNo").value.trim(),
+                    // transactionNo / invoiceNo are deliberately NOT stored: the number is
+                    // only a preview until the server issues it on save.
                     date: document.getElementById("date").value,
                     branch: document.getElementById("branch").value.trim(),
                     customerName: document.getElementById("customerName").value.trim(),
@@ -917,7 +948,6 @@
                     purity: document.getElementById("purity").value.trim(),
                     finalPurchaseValue: document.getElementById("finalPurchaseValue").value.trim(),
                     staffNameId: document.getElementById("staffNameId").value.trim(),
-                    invoiceNo: document.getElementById("invoiceNo").value.trim(),
                     declarationType: "Basic Declaration"
                 });
             }
@@ -942,24 +972,8 @@
             fillFromTransaction();
             setCurrentDeclarationDate();
 
-            // Continue numbering from records already saved in the backend
-            // (e.g. made on another computer). Failure is harmless: the local counter is used.
-            (async function syncTransactionCounter() {
-                if (!Config || !window.PallitharaAPI) return;
-                try {
-                    const result = await PallitharaAPI.getDeclarationRecords();
-                    const list = Array.isArray(result) ? result : (result.items || result.records || []);
-                    Config.syncCounterFromRecords(list.map(r => r.transaction_no));
-                    const field = document.getElementById("transactionNo");
-                    const next = Config.peekNextTransactionNo();
-                    if (!recordSaved && field && field.value !== next && !getData().transactionNo) {
-                        field.value = next;
-                        updatePreview(false);
-                    }
-                } catch (error) {
-                    console.warn("Could not sync transaction counter:", error);
-                }
-            })();
+            // Replace the provisional (local) number with the server's preview.
+            refreshPreviewNumber();
 
 
             function buildSavePayload() {
@@ -992,7 +1006,9 @@
                     confidence_scores: (data.confidenceScores && Object.keys(data.confidenceScores).length)
                         ? data.confidenceScores
                         : scores,
-                    transaction_no: document.getElementById("transactionNo").value.trim() || null,
+                    // The server issues the number. Sending the browser's preview would only
+                    // risk a rejected save (422) if its prefix differs from the server's.
+                    transaction_no: null,
                     branch: document.getElementById("branch").value.trim() || null,
                     short_form: setup.shortForm || null,
                     mobile: document.getElementById("mobile").value.trim() || null,
@@ -1123,15 +1139,31 @@
                         // Backend unreachable or server error (not a data problem). The data
                         // passed every check above, so printing is still allowed. Confirm with
                         // the business owner that this is acceptable for a legal declaration.
+                        // No save response means no server number exists, so the paper copy
+                        // must not show a preview number that may be issued to someone else.
                         status.textContent = `Printed, but NOT saved: ${saveError.message || "backend unavailable"}. Check the backend and save again later.`;
+                        const unsaved = "NOT SAVED";
+                        document.getElementById("printTransactionNo").textContent = unsaved;
+                        document.getElementById("printInvoice").textContent = unsaved;
                         window.print();
                         return;
                     }
 
                     recordSaved = true;
-                    // The number is now used: the next declaration gets +1.
-                    if (Config) Config.commitTransactionNo(payload.transaction_no);
-                    status.textContent = `Record #${record.id} saved successfully. It should now appear in History / Records.`;
+                    // The number stored in the database is the one in the save response.
+                    // Show and print THAT number, even if the preview showed another.
+                    const previewedNo = document.getElementById("transactionNo").value.trim();
+                    const issuedNo = String(record.transaction_no || "").trim();
+                    if (issuedNo) {
+                        showTransactionNo(issuedNo);
+                        // Keep the offline fallback counter in step (never used for printing).
+                        if (Config) Config.commitTransactionNo(issuedNo);
+                    }
+                    status.textContent = `Record #${record.id} saved with Transaction No. ${issuedNo || "(not returned by server)"}.` +
+                        (issuedNo && previewedNo && issuedNo !== previewedNo
+                            ? ` The preview showed ${previewedNo}; the server's number is printed.`
+                            : "") +
+                        " It should now appear in History / Records.";
                     lockEditor();
                     // The transaction is finished: clear it so nothing carries over to the next customer.
                     clearTransactionData();
@@ -1160,7 +1192,8 @@
                 // Restore the defaults (branch from Settings, today's date).
                 const branchField = document.getElementById("branch");
                 if (branchField) branchField.value = settingsBranch();
-                document.getElementById("transactionNo").value = Config ? Config.peekNextTransactionNo() : "";
+                showTransactionNo(currentTransactionNo());
+                refreshPreviewNumber();
                 document.getElementById("shortForm").value = setup.shortForm;
                 setCurrentDeclarationDate();
 
