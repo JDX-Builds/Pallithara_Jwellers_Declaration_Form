@@ -189,7 +189,6 @@
             const data = getTransactionData();
 
             const nameInput = document.getElementById("customerName");
-            const dobInput = document.getElementById("dateOfBirth");
             const typeInput = document.getElementById("documentType");
             const numberInput = document.getElementById("documentNumber");
             const panInput = document.getElementById("panNumber");
@@ -203,7 +202,6 @@
             const rawName = aadhaarResult.customer_name || panResult.customer_name || "";
 
             nameInput.value = data.customerName || rawName;
-            dobInput.value = data.dateOfBirth || "";
             typeInput.value = (data.panNumber || rawPan) ? "Aadhaar + PAN" : "Aadhaar Card";
             numberInput.value = PallitharaValidation.digitsOnly(data.aadhaarNumber || data.documentNumber || rawAadhaar);
             panInput.value = data.panNumber || rawPan;
@@ -303,7 +301,6 @@
                 const panNumber = panInput.value.trim().toUpperCase();
                 setTransactionData({
                     customerName: nameInput.value.trim(),
-                    dateOfBirth: dobInput.value,
                     documentType: panNumber ? "aadhaar+pan" : "aadhaar",
                     documentNumber: aadhaarNumber,
                     aadhaarNumber,
@@ -319,7 +316,7 @@
                 });
             }
 
-            [nameInput, dobInput, numberInput, panInput].forEach((field) => {
+            [nameInput, numberInput, panInput].forEach((field) => {
                 field.addEventListener("input", saveCustomerDetails);
                 field.addEventListener("change", saveCustomerDetails);
             });
