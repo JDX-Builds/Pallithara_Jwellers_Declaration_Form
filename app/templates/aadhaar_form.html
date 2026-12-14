@@ -12,7 +12,7 @@
     h1 { text-align: center; font-size: 13pt; margin: 0; }
     h2 { text-align: center; font-size: 11pt; margin: 2px 0 12px 0; }
 
-    table.form { width: 100%; border-collapse: collapse; }
+    table.form { width: 100%; }
     table.form td { padding: 5px 0 2px 0; vertical-align: bottom; }
     td.label { font-weight: bold; padding-right: 6px; }
     td.value { border-bottom: 1px solid #000; }
@@ -20,7 +20,7 @@
     .declaration { margin-top: 22px; text-align: justify; line-height: 1.35; }
     .declaration p { margin: 0 0 5px 0; }
 
-    table.signature { width: 100%; border-collapse: collapse; margin-top: 26px; }
+    table.signature { width: 100%; margin-top: 26px; }
     table.signature td { padding: 8px 0 2px 0; vertical-align: bottom; }
     td.sign-line { border-bottom: 1px solid #000; height: 52px; }
 </style>
@@ -33,17 +33,17 @@
     <table class="form">
         <tr>
             <td class="label" width="30%">Transaction No.:</td>
-            <td class="value" width="30%">{{ transaction_no }}</td>
+            <td class="value" width="30%">{{ transaction_no|wrap }}</td>
             <td class="label" width="12%" align="right">Date:&nbsp;&nbsp;</td>
             <td class="value" width="28%">{{ transaction_date }}</td>
         </tr>
         <tr>
             <td class="label">Branch:</td>
-            <td class="value" colspan="3">{{ outlet_name }}</td>
+            <td class="value" colspan="3">{{ outlet_name|wrap }}</td>
         </tr>
         <tr>
             <td class="label">Customer Name:</td>
-            <td class="value" colspan="3">{{ customer_name }}</td>
+            <td class="value" colspan="3">{{ customer_name|wrap }}</td>
         </tr>
         <tr>
             <td class="label">Mobile:</td>
@@ -59,17 +59,17 @@
         </tr>
         <tr>
             <td class="label">Article Description:</td>
-            <td class="value" colspan="3">{{ article_description }}</td>
+            <td class="value" colspan="3">{{ article_description|wrap }}</td>
         </tr>
         <tr>
             <td class="label">Gross Weight:</td>
-            <td class="value">{% if gross_weight %}{{ gross_weight }} g{% endif %}</td>
+            <td class="value">{% if gross_weight %}{{ gross_weight|wrap }} g{% endif %}</td>
             <td class="label" align="right">Purity:&nbsp;&nbsp;</td>
-            <td class="value">{{ purity }}</td>
+            <td class="value">{{ purity|wrap }}</td>
         </tr>
         <tr>
             <td class="label">Final Purchase Value:</td>
-            <td class="value" colspan="3">{% if final_purchase_value %}Rs. {{ final_purchase_value }}{% endif %}</td>
+            <td class="value" colspan="3">{% if final_purchase_value %}Rs. {{ final_purchase_value|wrap }}{% endif %}</td>
         </tr>
     </table>
 
@@ -90,15 +90,15 @@
         </tr>
         <tr>
             <td class="label">Customer Name:</td>
-            <td class="value">{{ customer_name }}</td>
+            <td class="value">{{ customer_name|wrap }}</td>
         </tr>
         <tr>
             <td class="label">Staff Name/ID:</td>
-            <td class="value">{{ staff_name_id }}</td>
+            <td class="value">{{ staff_name_id|wrap }}</td>
         </tr>
         <tr>
             <td class="label">Transaction/Invoice No.:</td>
-            <td class="value">{{ transaction_no }}</td>
+            <td class="value">{{ transaction_no|wrap }}</td>
         </tr>
     </table>
 

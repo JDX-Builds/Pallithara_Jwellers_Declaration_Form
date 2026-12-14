@@ -24,7 +24,10 @@ def get_declaration_pdf(
     if not record:
         raise HTTPException(status_code=404, detail="Record not found")
 
-    pdf_path = generate_declaration_pdf(record, force_regenerate=regenerate)
+    try:
+        pdf_path = generate_declaration_pdf(db, record, force_regenerate=regenerate)
+    except RuntimeError:
+        raise HTTPException(status_code=500, detail="Could not generate the PDF")
 
     return FileResponse(
         path=pdf_path,

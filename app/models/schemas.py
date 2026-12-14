@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Optional
 
@@ -13,9 +13,32 @@ SHORT_FORM_RE = re.compile(r"^[A-Z]{2,6}$")
 TXN_NO_RE = re.compile(r"^[A-Z]{2,6}[0-9]+$")
 
 
+# Longest word (run of characters without a space) the PDF can print inside its
+# boxes. Must match MAX_UNBROKEN_RUN in services/pdf_service.py.
+MAX_WORD_LENGTH = 30
+
+# Maximum lengths for free-text fields, so every value fits the one-page PDF.
+MAX_LENGTHS = {
+    "customer_name": 100,
+    "article_description": 200,
+    "staff_name_id": 50,
+    "purity": 10,
+    "gross_weight": 12,
+    "final_purchase_value": 12,
+}
+
+
 def ensure_ascii(v: str) -> str:
     if not all(32 <= ord(ch) <= 126 for ch in v):
         raise ValueError("Only English letters, digits and standard symbols are allowed")
+    return v
+
+
+def ensure_fits_pdf(v: str, max_length: int) -> str:
+    if len(v) > max_length:
+        raise ValueError(f"Must be at most {max_length} characters")
+    if any(len(word) > MAX_WORD_LENGTH for word in v.split(" ")):
+        raise ValueError(f"Each word must be at most {MAX_WORD_LENGTH} characters (add spaces)")
     return v
 
 
@@ -31,7 +54,7 @@ class BranchSettingsCreate(BaseModel):
         v = ensure_ascii(v).strip()
         if not 2 <= len(v) <= 100:
             raise ValueError("Branch name must be 2 to 100 characters")
-        return v
+        return ensure_fits_pdf(v, 100)
 
     @field_validator("short_form")
     @classmethod
@@ -135,6 +158,13 @@ class DeclarationRecordCreate(BaseModel):
             return v
         return ensure_ascii(v)
 
+    @field_validator("customer_name", "article_description", "purity", "staff_name_id")
+    @classmethod
+    def _fits_pdf(cls, v: Optional[str], info) -> Optional[str]:
+        if v is None:
+            return v
+        return ensure_fits_pdf(v, MAX_LENGTHS[info.field_name])
+
     @field_validator("transaction_no")
     @classmethod
     def _check_txn_format(cls, v: Optional[str]) -> Optional[str]:
@@ -171,6 +201,8 @@ class DeclarationRecordCreate(BaseModel):
         if v is None or not v.strip():
             return None
         v = v.strip()
+        if len(v) > MAX_LENGTHS["gross_weight"]:
+            raise ValueError(f"Must be at most {MAX_LENGTHS['gross_weight']} characters")
         if not re.fullmatch(r"[0-9]+(\.[0-9]+)?", v):
             raise ValueError("Must be a positive number, e.g. 12.5")
         try:
@@ -207,6 +239,16 @@ class DeclarationRecordResponse(BaseModel):
         if not v or len(v) < 4:
             return v
         return f"XXXX XXXX {v[-4:]}"
+
+    # Stored as UTC without an offset (SQLite drops it). Return it with the
+    # offset, e.g. "2026-12-14T09:19:42Z", so the frontend converts it to IST.
+    @field_serializer("transaction_date")
+    def _utc_date(self, v: Optional[datetime]) -> Optional[str]:
+        if v is None:
+            return None
+        if v.tzinfo is None:
+            v = v.replace(tzinfo=timezone.utc)
+        return v.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
     class Config:
         from_attributes = True
