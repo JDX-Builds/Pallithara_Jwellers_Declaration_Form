@@ -13,11 +13,11 @@ SHORT_FORM_RE = re.compile(r"^[A-Z]{2,6}$")
 TXN_NO_RE = re.compile(r"^[A-Z]{2,6}[0-9]+$")
 
 
-# Longest word (run of characters without a space) the PDF can print inside its
-# boxes. Must match MAX_UNBROKEN_RUN in services/pdf_service.py.
+# Longest word (run of characters without a space) allowed in a text field, so
+# the printed declaration can wrap it inside its boxes.
 MAX_WORD_LENGTH = 30
 
-# Maximum lengths for free-text fields, so every value fits the one-page PDF.
+# Maximum lengths for free-text fields, so every value fits the printed form.
 MAX_LENGTHS = {
     "customer_name": 100,
     "article_description": 200,
@@ -34,7 +34,7 @@ def ensure_ascii(v: str) -> str:
     return v
 
 
-def ensure_fits_pdf(v: str, max_length: int) -> str:
+def ensure_fits_form(v: str, max_length: int) -> str:
     if len(v) > max_length:
         raise ValueError(f"Must be at most {max_length} characters")
     if any(len(word) > MAX_WORD_LENGTH for word in v.split(" ")):
@@ -54,7 +54,7 @@ class BranchSettingsCreate(BaseModel):
         v = ensure_ascii(v).strip()
         if not 2 <= len(v) <= 100:
             raise ValueError("Branch name must be 2 to 100 characters")
-        return ensure_fits_pdf(v, 100)
+        return ensure_fits_form(v, 100)
 
     @field_validator("short_form")
     @classmethod
@@ -160,10 +160,10 @@ class DeclarationRecordCreate(BaseModel):
 
     @field_validator("customer_name", "article_description", "purity", "staff_name_id")
     @classmethod
-    def _fits_pdf(cls, v: Optional[str], info) -> Optional[str]:
+    def _fits_form(cls, v: Optional[str], info) -> Optional[str]:
         if v is None:
             return v
-        return ensure_fits_pdf(v, MAX_LENGTHS[info.field_name])
+        return ensure_fits_form(v, MAX_LENGTHS[info.field_name])
 
     @field_validator("transaction_no")
     @classmethod

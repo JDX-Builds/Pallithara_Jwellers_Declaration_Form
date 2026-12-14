@@ -45,10 +45,6 @@ class DeclarationRecord(Base):
 
     was_corrected = Column(Integer, default=0)
 
-    # File name (inside data/generated_forms) of the PDF generated for THIS record.
-    # A cached PDF is reused only through this reference, never by record id alone.
-    pdf_filename = Column(String, nullable=True)
-
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
