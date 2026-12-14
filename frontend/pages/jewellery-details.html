@@ -210,37 +210,16 @@
 
                         </div>
 
-
-                        <div class="form-group full-width">
-
-                            <label>
-                                Additional Description
-                            </label>
-
-                            <textarea id="additionalDescription" name="additionalDescription" rows="4" placeholder="Enter any additional identifying details..."></textarea>
-
-                        </div>
-
                     </div>
 
                 </div>
 
 
                 <div class="card">
-                    <div class="card-header">
-                        <div>
-                            <h2>Additional Transaction Details</h2>
-                            <p>Enter the customer's contact information and address.</p>
-                        </div>
-                    </div>
                     <div class="form-grid">
                         <div class="form-group">
                             <label for="mobile">Mobile Number <span class="required-mark" aria-hidden="true">*</span></label>
                             <input id="mobile" name="mobile" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="off" title="10-digit mobile number starting with 6, 7, 8 or 9" placeholder="Enter 10-digit mobile number" required>
-                        </div>
-                        <div class="form-group full-width">
-                            <label for="address">Address</label>
-                            <textarea id="address" name="address" rows="3" placeholder="Enter customer's address (optional)"></textarea>
                         </div>
                     </div>
                 </div>
@@ -276,7 +255,7 @@
 <script src="../static/js/validation.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
-    const ids = ["jewelleryType", "articleDescription", "grossWeight", "netWeight", "purity", "estimatedValue", "additionalDescription", "mobile", "address"];
+    const ids = ["jewelleryType", "articleDescription", "grossWeight", "netWeight", "purity", "estimatedValue", "mobile"];
     const fields = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
     const data = getTransactionData();
     const editedFields = new Set(data.editedFields || []);
@@ -287,9 +266,7 @@ document.addEventListener("DOMContentLoaded", () => {
         netWeight: data.netWeight || "",
         purity: data.purity || "22K",
         estimatedValue: data.estimatedValue || data.finalPurchaseValue || "",
-        additionalDescription: data.additionalDescription || "",
         mobile: data.mobile || "",
-        address: data.address || ""
     };
     ids.forEach(id => { if (fields[id] && values[id] !== undefined) fields[id].value = values[id]; });
     const saveJewellery = () => setTransactionData({
@@ -303,7 +280,6 @@ document.addEventListener("DOMContentLoaded", () => {
         additionalDescription: fields.additionalDescription?.value.trim() || "",
         editedFields: Array.from(editedFields),
         mobile: PallitharaValidation.digitsOnly(fields.mobile?.value || ""),
-        address: fields.address?.value.trim() || ""
     });
     ids.forEach(id => {
         fields[id]?.addEventListener("input", event => {

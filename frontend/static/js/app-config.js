@@ -8,11 +8,12 @@
  *  2. Provides the transaction number:  transactionNo = shortForm + number
  *     e.g. KNR1001, KNR1002, KNR1003 ... (starts at 1001, +1 per saved declaration).
  *
- * STORAGE (temporary, until the backend is ready)
- *  Everything is kept in this browser's localStorage. The backend team will
- *  replace the functions marked "BACKEND" - see BACKEND_HANDOFF_REPORT.md.
- *  All other pages only call the public API at the bottom (window.PallitharaConfig),
- *  so swapping localStorage for real API calls will not touch the page code.
+ * SERVER IS THE SOURCE OF TRUTH
+ *  The branch (name + short form) lives on the server (GET/POST /settings/branch)
+ *  and the server issues every transaction number. localStorage only caches the
+ *  branch so pages can render quickly, and the local counter below is used purely
+ *  as an offline fallback for the on-screen PREVIEW. It never decides the number
+ *  that is stored or printed.
  */
 (function () {
     "use strict";
@@ -61,6 +62,7 @@
         const short = String(shortForm || "").trim().toUpperCase();
         if (!branch) errors.branchName = "Enter the branch name.";
         else if (branch.length < 2) errors.branchName = "Branch name is too short.";
+        else if (!/^[\x20-\x7E]+$/.test(branch)) errors.branchName = "Use English letters, digits and standard symbols only.";
         if (!short) errors.shortForm = "Enter the short form.";
         else if (!SHORT_FORM_PATTERN.test(short)) errors.shortForm = "Use 2 to 6 capital letters only (e.g. KNR).";
         return { errors, branch, short, valid: Object.keys(errors).length === 0 };
@@ -129,6 +131,49 @@
     }
 
     /* ------------------------------------------------------------------ */
+    /* Branch sync with the server                                         */
+    /* ------------------------------------------------------------------ */
+    const RELOAD_FLAG = "pallitharaBranchSynced";
+
+    function adoptServerBranch(server) {
+        writeJson(SETUP_KEY, { branchName: server.branch_name, shortForm: server.short_form });
+    }
+
+    /**
+     * Make this browser agree with the server's branch, because the server
+     * rejects a save whose branch is not set up (409) or whose number prefix
+     * differs from its own short form (422).
+     * Returns "changed" | "same" | "pushed" | "none" | "offline".
+     */
+    async function syncBranchWithServer() {
+        const api = window.PallitharaAPI;
+        if (!api || !api.getBranchSettings) return "offline";
+        const local = getConfig();
+        try {
+            let server = null;
+            try {
+                server = await api.getBranchSettings();
+            } catch (error) {
+                if (error.status !== 404) throw error;   // 404 = not set up yet
+            }
+            if (server) {
+                if (local && local.branchName === server.branch_name && local.shortForm === server.short_form) return "same";
+                adoptServerBranch(server);
+                return "changed";
+            }
+            if (local) {
+                // This browser was set up before the server had a branch: send it once.
+                await api.setupBranch(local.branchName, local.shortForm);
+                return "pushed";
+            }
+            return "none";
+        } catch (error) {
+            console.warn("Could not sync branch setup with the server:", error);
+            return "offline";
+        }
+    }
+
+    /* ------------------------------------------------------------------ */
     /* First-run setup window                                              */
     /* ------------------------------------------------------------------ */
     const STYLE = `
@@ -174,7 +219,7 @@
 
                 <div class="setup-field">
                     <label for="setupBranchName">Branch Name</label>
-                    <input id="setupBranchName" type="text" maxlength="100" autocomplete="off" placeholder="e.g. Pallithara Gold – Kannur">
+                    <input id="setupBranchName" type="text" maxlength="100" autocomplete="off" placeholder="e.g. Pallithara Gold - Kannur">
                     <span class="setup-error" id="setupBranchError" role="alert"></span>
                 </div>
 
@@ -224,7 +269,7 @@
             shortInput.classList.remove("invalid");
         });
 
-        form.addEventListener("submit", event => {
+        form.addEventListener("submit", async event => {
             event.preventDefault();
             const result = validateSetup(branchInput.value, shortInput.value);
 
@@ -238,15 +283,38 @@
                 return;
             }
 
+            const submitButton = form.querySelector(".setup-submit");
+            submitButton.disabled = true;
             try {
-                saveConfig(result.branch, result.short);
-            } catch (error) {
-                shortError.textContent = "Could not save the setup in this browser. Please try again.";
-                return;
+                const api = window.PallitharaAPI;
+                if (api && api.setupBranch) {
+                    // The server owns the branch. 409 means it is already set up:
+                    // use the server's values instead of the ones typed here.
+                    try {
+                        await api.setupBranch(result.branch, result.short);
+                    } catch (error) {
+                        if (error.status === 409) {
+                            adoptServerBranch(await api.getBranchSettings());
+                            window.location.reload();
+                            return;
+                        }
+                        shortError.textContent = error.status
+                            ? error.message
+                            : "Cannot reach the server. Start the backend and try again.";
+                        return;
+                    }
+                }
+                try {
+                    saveConfig(result.branch, result.short);
+                } catch (error) {
+                    shortError.textContent = "Could not save the setup in this browser. Please try again.";
+                    return;
+                }
+                // Reload so every page script starts with the saved branch/short form.
+                window.location.reload();
+            } finally {
+                submitButton.disabled = false;
             }
-
-            // Reload so every page script starts with the saved branch/short form.
-            window.location.reload();
         });
 
         // The window is deliberately not dismissible (no close button, Escape or
@@ -258,7 +326,18 @@
         branchInput.focus();
     }
 
-    document.addEventListener("DOMContentLoaded", function () {
+    document.addEventListener("DOMContentLoaded", async function () {
+        const outcome = await syncBranchWithServer();
+        if (outcome === "changed") {
+            // Pages already read the old branch: reload once so they use the server's.
+            if (!sessionStorage.getItem(RELOAD_FLAG)) {
+                sessionStorage.setItem(RELOAD_FLAG, "1");
+                window.location.reload();
+                return;
+            }
+        } else {
+            sessionStorage.removeItem(RELOAD_FLAG);
+        }
         if (!isSetupComplete()) showSetupWindow();
     });
 
@@ -270,6 +349,7 @@
         peekNextTransactionNo,
         commitTransactionNo,
         syncCounterFromRecords,
+        syncBranchWithServer,
         FIRST_NUMBER
     };
 })();
