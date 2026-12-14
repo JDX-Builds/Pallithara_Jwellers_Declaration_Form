@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, JSON, Date, Boolean, Index
+from sqlalchemy import Column, Integer, String, DateTime, JSON, Index
 from sqlalchemy.sql import func
 
 from app.models.db import Base
@@ -22,21 +22,8 @@ class DeclarationRecord(Base):
     final_purchase_value = Column(String, nullable=True)
     staff_name_id = Column(String, nullable=True)
 
-    # --- Section 1-4 of the one-page form (all nullable so old rows stay valid) ---
-    short_form = Column(String(6), nullable=True)       # branch prefix at the time of saving
-    invoice_no = Column(String, nullable=True)          # defaults to transaction_no
-    date_of_birth = Column(Date, nullable=True)
-    address = Column(String, nullable=True)
-    jewellery_type = Column(String, nullable=True)
-    net_weight = Column(String, nullable=True)          # decimal text, same style as gross_weight
-    testing_result = Column(String, nullable=True)
-    gold_rate_per_gram = Column(String, nullable=True)
-    applicable_rate_per_gram = Column(String, nullable=True)
-    bank_account_holder = Column(String, nullable=True)
-    bank_name = Column(String, nullable=True)
-    bank_account_number = Column(String, nullable=True)  # sensitive: masked in every API response
-    bank_ifsc = Column(String, nullable=True)
-    declaration_accepted = Column(Boolean, nullable=True)
+    # Branch short form at the time of saving (copied from the branch setup)
+    short_form = Column(String(6), nullable=True)
 
     # --- OCR-extracted, final/confirmed values (after employee review) ---
     customer_name = Column(String, nullable=True)

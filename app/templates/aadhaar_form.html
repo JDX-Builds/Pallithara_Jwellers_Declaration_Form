@@ -1,4 +1,3 @@
-<!-- app/templates/aadhaar_form.html : one-page standard declaration, 8 sections -->
 <!DOCTYPE html>
 <html>
 <head>
@@ -7,171 +6,99 @@
     @font-face { font-family: "DejaVuSerif"; src: url("{{ font_regular }}"); }
     @font-face { font-family: "DejaVuSerif"; src: url("{{ font_bold }}"); font-weight: bold; }
 
-    @page { size: A4; margin: 1.1cm 1.5cm; }
+    @page { size: A4; margin: 1.5cm; }
 
-    body { font-family: "DejaVuSerif"; font-size: 8.2pt; color: #000; }
-    .company { text-align: center; font-size: 12.5pt; font-weight: bold; margin: 0; }
-    .subtitle { text-align: center; font-size: 8pt; margin: 1px 0 0 0; }
-    .title { text-align: center; font-size: 10pt; font-weight: bold; margin: 3px 0 4px 0; }
-
-    .section { font-weight: bold; font-size: 8.4pt; margin: 6px 0 0 0; padding: 1px 0; border-bottom: 1px solid #000; }
+    body { font-family: "DejaVuSerif"; font-size: 9.5pt; color: #000; }
+    h1 { text-align: center; font-size: 13pt; margin: 0; }
+    h2 { text-align: center; font-size: 11pt; margin: 2px 0 12px 0; }
 
     table.form { width: 100%; border-collapse: collapse; }
-    table.form td { padding: 3px 0 1px 0; vertical-align: bottom; }
+    table.form td { padding: 5px 0 2px 0; vertical-align: bottom; }
     td.label { font-weight: bold; padding-right: 6px; }
     td.value { border-bottom: 1px solid #000; }
-    td.gap { width: 10px; }
 
-    .declaration { margin-top: 3px; text-align: justify; line-height: 1.25; }
-    .declaration p { margin: 0 0 2px 0; }
-    .accepted { font-weight: bold; margin-top: 2px; }
+    .declaration { margin-top: 22px; text-align: justify; line-height: 1.35; }
+    .declaration p { margin: 0 0 5px 0; }
 
-    td.sign-line { border-bottom: 1px solid #000; height: 56px; }
+    table.signature { width: 100%; border-collapse: collapse; margin-top: 26px; }
+    table.signature td { padding: 8px 0 2px 0; vertical-align: bottom; }
+    td.sign-line { border-bottom: 1px solid #000; height: 52px; }
 </style>
 </head>
 <body>
 
-    <div class="company">PALLITHARA GOLD PAY LLP</div>
-    <div class="subtitle">For Daily Gold Pay Transactions</div>
-    <div class="title">CUSTOMER OWNERSHIP &amp; SALE DECLARATION</div>
+    <h1>PALLITHARA GOLD PAY LLP</h1>
+    <h2>CUSTOMER OWNERSHIP &amp; SALE DECLARATION</h2>
 
     <table class="form">
         <tr>
-            <td class="label" width="17%">Transaction No.:</td>
-            <td class="value" width="21%">{{ transaction_no }}</td>
-            <td class="gap"></td>
-            <td class="label" width="8%">Date:</td>
-            <td class="value" width="15%">{{ transaction_date }}</td>
-            <td class="gap"></td>
-            <td class="label" width="9%">Branch:</td>
-            <td class="value">{{ branch }}</td>
-        </tr>
-    </table>
-
-    <div class="section">1. CUSTOMER KYC</div>
-    <table class="form">
-        <tr>
-            <td class="label" width="17%">Customer Name:</td>
-            <td class="value" colspan="4">{{ customer_name }}</td>
+            <td class="label" width="30%">Transaction No.:</td>
+            <td class="value" width="30%">{{ transaction_no }}</td>
+            <td class="label" width="12%" align="right">Date:&nbsp;&nbsp;</td>
+            <td class="value" width="28%">{{ transaction_date }}</td>
         </tr>
         <tr>
-            <td class="label">Date of Birth:</td>
-            <td class="value" width="30%">{{ date_of_birth }}</td>
-            <td class="gap"></td>
-            <td class="label" width="9%">Mobile:</td>
-            <td class="value">{{ mobile }}</td>
+            <td class="label">Branch:</td>
+            <td class="value" colspan="3">{{ outlet_name }}</td>
         </tr>
         <tr>
-            <td class="label">Address:</td>
-            <td class="value" colspan="4">{{ address }}</td>
+            <td class="label">Customer Name:</td>
+            <td class="value" colspan="3">{{ customer_name }}</td>
+        </tr>
+        <tr>
+            <td class="label">Mobile:</td>
+            <td class="value" colspan="3">{{ mobile }}</td>
         </tr>
         <tr>
             <td class="label">PAN:</td>
-            <td class="value">{{ pan_number }}</td>
-            <td class="gap"></td>
-            <td class="label">Aadhaar:</td>
-            <td class="value">{{ aadhaar_last4 }}</td>
+            <td class="value" colspan="3">{{ pan_number }}</td>
         </tr>
-    </table>
-
-    <div class="section">2. ORNAMENT DETAILS</div>
-    <table class="form">
         <tr>
-            <td class="label" width="17%">Jewellery Type:</td>
-            <td class="value" width="30%">{{ jewellery_type }}</td>
-            <td class="gap"></td>
-            <td class="label" width="19%">Article Description:</td>
-            <td class="value">{{ article_description }}</td>
+            <td class="label">Aadhaar / ID (Last 4 digits):</td>
+            <td class="value" colspan="3">{{ aadhaar_last4 }}</td>
+        </tr>
+        <tr>
+            <td class="label">Article Description:</td>
+            <td class="value" colspan="3">{{ article_description }}</td>
         </tr>
         <tr>
             <td class="label">Gross Weight:</td>
             <td class="value">{% if gross_weight %}{{ gross_weight }} g{% endif %}</td>
-            <td class="gap"></td>
-            <td class="label">Net Weight:</td>
-            <td class="value">{% if net_weight %}{{ net_weight }} g{% endif %}</td>
-        </tr>
-        <tr>
-            <td class="label">Purity:</td>
-            <td class="value" colspan="4">{{ purity }}</td>
-        </tr>
-    </table>
-
-    <div class="section">3. TESTING / VALUATION</div>
-    <table class="form">
-        <tr>
-            <td class="label" width="21%">Testing Result:</td>
-            <td class="value" colspan="4">{{ testing_result }}</td>
-        </tr>
-        <tr>
-            <td class="label">Gold Rate / g:</td>
-            <td class="value" width="30%">{% if gold_rate_per_gram %}Rs. {{ gold_rate_per_gram }}{% endif %}</td>
-            <td class="gap"></td>
-            <td class="label" width="19%">Applicable Rate / g:</td>
-            <td class="value">{% if applicable_rate_per_gram %}Rs. {{ applicable_rate_per_gram }}{% endif %}</td>
+            <td class="label" align="right">Purity:&nbsp;&nbsp;</td>
+            <td class="value">{{ purity }}</td>
         </tr>
         <tr>
             <td class="label">Final Purchase Value:</td>
-            <td class="value" colspan="4">{% if final_purchase_value %}Rs. {{ final_purchase_value }}{% endif %}</td>
+            <td class="value" colspan="3">{% if final_purchase_value %}Rs. {{ final_purchase_value }}{% endif %}</td>
         </tr>
     </table>
 
-    <div class="section">4. BANK DETAILS</div>
-    <table class="form">
-        <tr>
-            <td class="label" width="17%">Account Holder:</td>
-            <td class="value" width="30%">{{ bank_account_holder }}</td>
-            <td class="gap"></td>
-            <td class="label" width="19%">Bank Name:</td>
-            <td class="value">{{ bank_name }}</td>
-        </tr>
-        <tr>
-            <td class="label">Account No.:</td>
-            <td class="value">{{ bank_account_number }}</td>
-            <td class="gap"></td>
-            <td class="label">IFSC:</td>
-            <td class="value">{{ bank_ifsc }}</td>
-        </tr>
-    </table>
-
-    <div class="section">5. OWNERSHIP DECLARATION</div>
     <div class="declaration">
+        <p><strong>Declaration</strong></p>
         <p>I hereby declare that the gold/silver ornaments or articles described above are lawfully owned by me, and I have full authority to sell them.</p>
         <p>I further declare that these articles are not stolen, pledged, disputed or unlawfully obtained and are not subject to any third-party claim.</p>
         <p>I have voluntarily offered the articles for sale to Pallithara Gold Pay LLP. The articles have been tested/valued in my presence, and the weight, purity, applicable rate and final purchase value have been explained to and accepted by me.</p>
         <p>I authorize Pallithara Gold Pay LLP to transfer the agreed amount to the bank account provided by me. I confirm that the KYC, ownership and bank details submitted by me are true and correct.</p>
         <p>If any ownership dispute, police enquiry, legal claim or complaint subsequently arises regarding these articles, I agree to cooperate with Pallithara Gold Pay LLP and the appropriate authorities and accept responsibility for any false declaration made by me.</p>
         <p>I confirm that I have read/understood the above declaration and voluntarily agree to it.</p>
-        <div class="accepted">Declaration accepted: {% if declaration_accepted %}Yes{% else %}__________{% endif %}</div>
     </div>
 
-    <div class="section">6. CUSTOMER SIGNATURE</div>
-    <table class="form">
+    <table class="signature">
         <tr>
-            <td class="label" width="24%">Customer Signature:</td>
-            <td class="sign-line">&nbsp;</td>
+            <td class="label" width="30%">Customer Signature:</td>
+            <td class="sign-line" width="70%">&nbsp;</td>
         </tr>
         <tr>
             <td class="label">Customer Name:</td>
             <td class="value">{{ customer_name }}</td>
         </tr>
-    </table>
-
-    <div class="section">7. STAFF VERIFICATION</div>
-    <table class="form">
         <tr>
-            <td class="label" width="24%">Staff Name/ID:</td>
-            <td class="value" width="30%">{{ staff_name_id }}</td>
-            <td class="gap"></td>
-            <td class="label" width="18%">Staff Signature:</td>
-            <td class="value">&nbsp;</td>
+            <td class="label">Staff Name/ID:</td>
+            <td class="value">{{ staff_name_id }}</td>
         </tr>
-    </table>
-
-    <div class="section">8. TRANSACTION / INVOICE NUMBER</div>
-    <table class="form">
         <tr>
-            <td class="label" width="24%">Transaction/Invoice No.:</td>
-            <td class="value">{{ invoice_no }}</td>
+            <td class="label">Transaction/Invoice No.:</td>
+            <td class="value">{{ transaction_no }}</td>
         </tr>
     </table>
 
