@@ -407,7 +407,6 @@
         }
 
         #transactionNo,
-        #invoiceNo,
         #branch,
         #shortForm {
             background: #f4f6f9;
@@ -907,7 +906,7 @@
                     document.getElementById("staffNameId").value.trim();
 
                 document.getElementById("printInvoice").textContent =
-                    document.getElementById("invoiceNo").value.trim();
+                    document.getElementById("transactionNo").value.trim();
 
                 if (persist) {
                     saveState();
