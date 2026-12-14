@@ -6,6 +6,11 @@
 # Python cache
 __pycache__/
 *.py[cod]
+/pdf_test_output/
+a.txt
+run_api_tests.py
+run_api_tests_round2.py
+test_results.txt
 
 # Environment secrets
 .env
