@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.models.db import Base, engine
 from app.models import orm_models
 from app.models.migrate import run_migrations
-from app.routers import documents, forms, branch, transactions
+from app.routers import documents, branch, transactions
 
 Base.metadata.create_all(bind=engine)
 run_migrations(engine, Base)
@@ -22,7 +22,6 @@ app.add_middleware(
 )
 
 app.include_router(documents.router)
-app.include_router(forms.router)
 app.include_router(branch.router)
 app.include_router(transactions.router)
 
